@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -15,9 +17,11 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "0.2.0"
-        val local = java.util.Properties().apply {
-            val file = rootProject.file("local.properties")
-            if (file.exists()) file.inputStream().use { load(it) }
+        val local = Properties().apply {
+            val propertiesFile = rootProject.file("local.properties")
+            if (propertiesFile.exists()) {
+                propertiesFile.inputStream().use { input -> this.load(input) }
+            }
         }
         val supabaseUrl = local.getProperty("SUPABASE_URL", "https://xpixrdmarckbnnxxjvba.supabase.co")
         val supabaseKey = local.getProperty("SUPABASE_PUBLISHABLE_KEY", "")
