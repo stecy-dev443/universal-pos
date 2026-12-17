@@ -65,6 +65,7 @@ private enum class AuthMode { LOGIN, REGISTER, RESET }
 
 @Composable
 private fun UniversalPosApp() {
+    val scope = rememberCoroutineScope()
     var authenticated by remember { mutableStateOf(false) }
     var checkingSession by remember { mutableStateOf(true) }
     var configured by remember { mutableStateOf(false) }
@@ -86,8 +87,10 @@ private fun UniversalPosApp() {
         }
         !configured -> ConfigurationNotice()
         authenticated -> MerchantHome(onSignOut = {
-            runCatching { supabase.auth.signOut() }
-            authenticated = false
+            scope.launch {
+                runCatching { supabase.auth.signOut() }
+                authenticated = false
+            }
         })
         else -> AuthScreen(onAuthenticated = { authenticated = true })
     }
