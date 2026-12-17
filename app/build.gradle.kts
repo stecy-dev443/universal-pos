@@ -44,6 +44,20 @@ android {
     }
 }
 
+// Keep transitive AndroidX/Kermit versions compatible with compileSdk 35 and AGP 8.10.1.
+configurations.configureEach {
+    resolutionStrategy.force(
+        "androidx.browser:browser:1.8.0",
+        "androidx.lifecycle:lifecycle-runtime:2.8.7",
+        "androidx.lifecycle:lifecycle-runtime-android:2.8.7",
+        "androidx.lifecycle:lifecycle-runtime-ktx:2.8.7",
+        "androidx.lifecycle:lifecycle-runtime-compose:2.8.7",
+        "androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7",
+        "co.touchlab:kermit-android:2.0.4",
+        "co.touchlab:kermit-core-android:2.0.4"
+    )
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
