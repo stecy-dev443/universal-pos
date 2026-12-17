@@ -1,0 +1,6 @@
+## Copy this file to local.properties on your own computer.
+## Replace the placeholder with your Supabase Publishable Key.
+## Never commit your real local.properties file.
+
+SUPABASE_URL=https://xpixrdmarckbnnxxjvba.supabase.co
+SUPABASE_PUBLISHABLE_KEY=PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE
