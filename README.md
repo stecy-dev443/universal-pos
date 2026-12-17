@@ -32,7 +32,30 @@ All exposed tables have Row Level Security enabled. Merchants can read only thei
 
 ## Local development
 
-Android Studio and the Android SDK are required for the native app. Supabase project configuration will be supplied through local, uncommitted configuration; do not commit secrets.
+Android Studio and the Android SDK are required for the native app.
+
+1. Open the repository in Android Studio and allow Gradle to sync.
+2. In the Supabase dashboard, open **Project Settings → API Keys** and copy the **publishable key** (or legacy anon key). Never use a secret or service-role key in the Android app.
+3. In the project root, create or edit the uncommitted `local.properties` file and add:
+
+   ```properties
+   SUPABASE_URL=https://xpixrdmarckbnnxxjvba.supabase.co
+   SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+   ```
+
+4. Sync Gradle and run the `app` configuration on an Android device or emulator.
+
+The app reads these values into `BuildConfig`; `local.properties` is ignored by Git. If the publishable key is missing, the app displays a setup notice rather than pretending authentication is working.
+
+## Merchant authentication milestone
+
+- Email/password registration, sign-in, sign-out and password-reset request screens are implemented.
+- Registration collects business name, contact name and phone number.
+- The migration `supabase/migrations/20261217160000_auth_merchant_profile_trigger.sql` creates the merchant profile from sign-up metadata.
+- Supabase Auth persists the session on the device; the app waits for session initialization before deciding whether to show login or the merchant home screen.
+- Email verification must be enabled in Supabase Auth. After registration, the merchant checks their inbox and signs in after confirming the address.
+
+The Android build is checked by GitHub Actions. Do not treat the milestone as device-tested until the CI build passes and the app has been installed and exercised on a real device or emulator.
 
 ## Not yet enabled
 
