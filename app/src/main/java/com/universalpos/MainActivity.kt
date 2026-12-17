@@ -24,6 +24,7 @@ import io.github.jan.supabase.gotrue.Auth
 import io.github.jan.supabase.gotrue.providers.builtin.Email
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFF182A2A)
 private val Muted = Color(0xFF687777)
@@ -70,7 +71,10 @@ private fun UniversalPosApp() {
     LaunchedEffect(Unit) {
         configured = BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank()
         if (configured) {
-            authenticated = runCatching { supabase.auth.currentSessionOrNull() != null }.getOrDefault(false)
+            authenticated = runCatching {
+                supabase.auth.awaitInitialization()
+                supabase.auth.currentSessionOrNull() != null
+            }.getOrDefault(false)
         }
         checkingSession = false
     }
@@ -118,6 +122,7 @@ private fun AuthScreen(onAuthenticated: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val title = when (mode) {
         AuthMode.LOGIN -> "Welcome back."
@@ -160,7 +165,7 @@ private fun AuthScreen(onAuthenticated: () -> Unit) {
                             busy = true
                             message = null
                             isError = false
-                            kotlinx.coroutines.MainScope().launch {
+                            scope.launch {
                                 try {
                                     when (mode) {
                                         AuthMode.REGISTER -> {
