@@ -108,6 +108,7 @@ function normalizePaymentMethod(channel: unknown): string {
     status: nextStatus,
     card_brand: payment.authorization?.brand ?? null,
     card_last4: payment.authorization?.last4 ?? null,
+    provider_channel: payment.channel ?? null,
     failure_code: failureCode,
     failure_message: failureMessage,
     updated_at: new Date().toISOString(),
