@@ -1,4 +1,4 @@
-import { withSupabase } from "npm:@supabase/server@^1";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,25 +13,55 @@ function json(body: Record<string, unknown>, status = 200): Response {
   });
 }
 
-const authenticatedHandler = withSupabase({ auth: "user" }, async (_request, context) => {
-  // Supabase access-token JWTs identify the authenticated user in the standard `sub` claim.
-  // `id` is not a standard JWT claim and is undefined for normal Supabase sessions.
-  const userId = context.userClaims?.sub;
-  if (!userId) {
-    return json({ error: "Authentication required." }, 401);
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { status: 204, headers: corsHeaders });
+  }
+  if (request.method !== "POST") {
+    return json({ error: "Method not allowed." }, 405);
   }
 
-  const { data: profile, error: profileError } = await context.supabase
+  const authorization = request.headers.get("Authorization");
+  const accessToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!accessToken) {
+    return json({ error: "Authentication required. Please sign in again." }, 401);
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+    console.error("Merchant onboarding submission is missing Supabase server configuration.");
+    return json({ error: "Submission service is temporarily unavailable. Please try again." }, 503);
+  }
+
+  const authClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+
+  const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
+  const userId = authData.user?.id;
+  if (authError || !userId) {
+    return json({ error: "Your session could not be verified. Please sign in again." }, 401);
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+
+  const { data: profile, error: profileError } = await admin
     .from("merchant_profiles")
     .select("business_name, contact_name, phone_number, onboarding_status")
     .eq("user_id", userId)
     .maybeSingle();
 
   if (profileError) {
-    return json({ error: "Unable to load your merchant profile." }, 500);
+    console.error("Merchant profile lookup failed:", profileError.message);
+    return json({ error: "Unable to load your saved merchant profile. Please retry." }, 500);
   }
   if (!profile) {
-    return json({ error: "Merchant profile not found." }, 404);
+    return json({ error: "Your saved merchant profile could not be found." }, 404);
   }
 
   if (profile.onboarding_status === "pending_review") {
@@ -55,7 +85,7 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (_request, con
     return json({ error: "Complete your business name, contact name and Kenyan mobile number." }, 422);
   }
 
-  const { data: updated, error: updateError } = await context.supabaseAdmin
+  const { data: updated, error: updateError } = await admin
     .from("merchant_profiles")
     .update({
       onboarding_status: "pending_review",
@@ -67,31 +97,22 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (_request, con
     .maybeSingle();
 
   if (updateError) {
-    return json({ error: "Unable to submit your merchant profile." }, 500);
+    console.error("Merchant profile review submission failed:", updateError.message);
+    return json({ error: "Unable to submit your merchant profile. Your saved details are safe; please retry." }, 500);
   }
 
   if (!updated) {
-    const { data: current } = await context.supabase
+    const { data: current, error: currentError } = await admin
       .from("merchant_profiles")
       .select("onboarding_status")
       .eq("user_id", userId)
       .maybeSingle();
 
-    if (current?.onboarding_status === "pending_review") {
+    if (!currentError && current?.onboarding_status === "pending_review") {
       return json({ status: "pending_review" });
     }
     return json({ error: "The merchant profile changed. Refresh and try again." }, 409);
   }
 
   return json({ status: "pending_review" });
-});
-
-Deno.serve(async (request: Request) => {
-  if (request.method === "OPTIONS") {
-    return new Response("ok", { status: 204, headers: corsHeaders });
-  }
-  if (request.method !== "POST") {
-    return json({ error: "Method not allowed." }, 405);
-  }
-  return authenticatedHandler(request);
 });
