@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { withSupabase } from "npm:@supabase/server";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,50 +13,13 @@ function json(body: Record<string, unknown>, status = 200): Response {
   });
 }
 
-Deno.serve(async (request: Request) => {
-  if (request.method === "OPTIONS") {
-    return new Response("ok", { status: 204, headers: corsHeaders });
-  }
-
-  if (request.method !== "POST") {
-    return json({ error: "Method not allowed." }, 405);
-  }
-
-  const authorization = request.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) {
+const authenticatedHandler = withSupabase({ auth: "user" }, async (_request, context) => {
+  const userId = context.userClaims?.sub;
+  if (!userId) {
     return json({ error: "Authentication required." }, 401);
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const secretKeysValue = Deno.env.get("SUPABASE_SECRET_KEYS");
-  if (!supabaseUrl || !secretKeysValue) {
-    return json({ error: "Server configuration is unavailable." }, 500);
-  }
-
-  let secretKey: string;
-  try {
-    const secretKeys = JSON.parse(secretKeysValue) as Record<string, string>;
-    secretKey = secretKeys.default;
-  } catch {
-    return json({ error: "Server configuration is unavailable." }, 500);
-  }
-
-  if (!secretKey) {
-    return json({ error: "Server configuration is unavailable." }, 500);
-  }
-
-  const admin = createClient(supabaseUrl, secretKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-
-  const accessToken = authorization.slice("Bearer ".length);
-  const { data: userData, error: userError } = await admin.auth.getUser(accessToken);
-  if (userError || !userData.user) {
-    return json({ error: "Your session is invalid or expired." }, 401);
-  }
-
-  const userId = userData.user.id;
-  const { data: profile, error: profileError } = await admin
+  const { data: profile, error: profileError } = await context.supabase
     .from("merchant_profiles")
     .select("business_name, contact_name, phone_number, onboarding_status")
     .eq("user_id", userId)
@@ -90,7 +53,7 @@ Deno.serve(async (request: Request) => {
     return json({ error: "Complete your business name, contact name and Kenyan mobile number." }, 422);
   }
 
-  const { data: updated, error: updateError } = await admin
+  const { data: updated, error: updateError } = await context.supabaseAdmin
     .from("merchant_profiles")
     .update({
       onboarding_status: "pending_review",
@@ -106,7 +69,7 @@ Deno.serve(async (request: Request) => {
   }
 
   if (!updated) {
-    const { data: current } = await admin
+    const { data: current } = await context.supabase
       .from("merchant_profiles")
       .select("onboarding_status")
       .eq("user_id", userId)
@@ -119,4 +82,14 @@ Deno.serve(async (request: Request) => {
   }
 
   return json({ status: "pending_review" });
+});
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { status: 204, headers: corsHeaders });
+  }
+  if (request.method !== "POST") {
+    return json({ error: "Method not allowed." }, 405);
+  }
+  return authenticatedHandler(request);
 });
