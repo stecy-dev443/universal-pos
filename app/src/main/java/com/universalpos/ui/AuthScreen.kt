@@ -153,7 +153,7 @@ fun AuthScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             singleLine = true
                         )
-                        Text("Use at least 12 characters. Your account starts in review status.", color = AuthMuted, fontSize = 11.sp)
+                        Text("Use at least 12 characters. Live payments remain locked until your merchant profile is approved.", color = AuthMuted, fontSize = 11.sp)
                     }
 
                     if (errorMessage != null) {
