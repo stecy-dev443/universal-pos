@@ -42,14 +42,14 @@
 - [ ] Configure the Supabase Auth redirect allowlist for `universalpos://auth-callback` and verify email confirmation end to end.
 - [x] Implement merchant profile read/update through RLS and app routing for `incomplete`, `pending_review`, `approved`, and `suspended` states. Android build and unit tests pass; live authenticated submission is still awaiting a real account test.
 - [x] Deploy `submit-merchant-onboarding` Edge Function. It validates the user through `@supabase/server`, reads through the user-scoped client, and performs only the `incomplete` → `pending_review` transition with the admin client. Gateway JWT verification is disabled for the new API key model; the function middleware validates the user session.
-- [ ] Connect payment transaction and receipt data access using the publishable key only; keep Supabase secret and Paystack keys server-side.
+- [ ] Complete transaction history and receipt data access using the publishable key only; keep Supabase secret and Paystack keys server-side.
 - [ ] Run cross-merchant RLS isolation tests with two disposable test accounts. The live auth-trigger invocation test also remains outstanding.
 - **Acceptance:** authenticated merchants can access only their own permitted records; security tests pass.
 
 ### P3 — Integrate an approved payment provider
 - [x] Research Kenya provider fit. **Paystack is the primary integration candidate.** Official Kenya documentation supports hosted checkout and native app integrations; its Kenya Virtual Terminal supports cards, M-Pesa, Airtel Money, Apple Pay, and PesaLink without dedicated hardware. Kenya transfers support bank and M-Pesa recipients. Transfers require a registered business. The physical Paystack Terminal hardware offering is not currently listed for Kenya.
 - [ ] Verify the platform's Paystack business onboarding, KYB approval, transfer eligibility, and sandbox credentials. Confirm the merchant settlement model before enabling subaccounts or transfers.
-- [ ] Implement server-side payment creation, signed webhook verification, idempotency, status transitions, and reconciliation. Use Paystack's current `Paystack-Signature` scheme: HMAC-SHA512 over timestamp + raw body, 300-second replay window, constant-time comparison; support deprecated `X-Paystack-Signature` only during migration. Keep both `PAYSTACK_SECRET_KEY` and `PAYSTACK_WEBHOOK_SECRET` server-side.
+- [x] Add server-side Paystack hosted-checkout initialization, server verification, webhook signature verification (current timestamped and legacy signatures), replay protection, duplicate-event checks, and transaction status updates in Edge Functions. Android checkout/verification screens and payment-return deep link are connected in source. Provider credentials, webhook secret, deployed-function state, and a real sandbox transaction remain unverified; no live-money claim is enabled.
 - [ ] Keep authorization, settlement, refund, and payout statuses distinct.
 - **Acceptance:** sandbox end-to-end tests prove request → provider checkout → verified webhook → transaction state; duplicate/out-of-order webhooks are safe.
 
