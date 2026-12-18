@@ -119,6 +119,27 @@ class PosHomeInstrumentedTest {
     }
 
     @Test
+    fun retryableVerificationFailureOffersStatusCheck() {
+        var checkedReference: String? = null
+        composeRule.setContent {
+            PosHome(
+                paymentState = PaymentUiState.Failed(
+                    message = "We couldn't verify the payment. Check your connection and try again.",
+                    reference = "UP-00000000-0000-0000-0000-000000000002",
+                    canRetryVerification = true
+                ),
+                onCheckPaymentStatus = { checkedReference = it }
+            )
+        }
+
+        composeRule.onNodeWithText("Payment not confirmed").assertIsDisplayed()
+        composeRule.onNodeWithText("Check status").performClick()
+        composeRule.runOnIdle {
+            assertEquals("UP-00000000-0000-0000-0000-000000000002", checkedReference)
+        }
+    }
+
+    @Test
     fun pendingTransactionsCannotGeneratePaidReceipts() {
         var shareInvoked = false
         val transaction = PaymentTransaction(
