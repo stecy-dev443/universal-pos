@@ -37,11 +37,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -277,8 +277,5 @@ private fun JsonObject.amountKes(): String {
     return java.text.NumberFormat.getNumberInstance(java.util.Locale("en", "KE")).format(minor / 100.0)
 }
 
-private fun JsonObject.jsonArrayOrEmpty(): List<JsonObject> =
-    (this[key = ""] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
-
-private fun JsonObject.jsonArrayOrEmpty(key: String): List<JsonObject> =
-    this[key]?.let { element -> runCatching { element.jsonArray.mapNotNull { it as? JsonObject } }.getOrNull() } ?: emptyList()
+private fun JsonElement?.jsonArrayOrEmpty(): List<JsonObject> =
+    this?.let { element -> runCatching { element.jsonArray.mapNotNull { it as? JsonObject } }.getOrNull() } ?: emptyList()
