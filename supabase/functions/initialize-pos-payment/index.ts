@@ -40,6 +40,10 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
     return json({ error: "Enter a valid customer email address." }, 422);
   }
 
+  if (customerName.length < 2 || !transactionLocation) {
+    return json({ error: "Customer name and transaction location are required." }, 422);
+  }
+
   const { data: profile, error: profileError } = await context.supabase
     .from("merchant_profiles")
     .select("onboarding_status")
