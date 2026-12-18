@@ -6,6 +6,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -44,21 +45,39 @@ class MerchantProfileRepository(
         contactName: String,
         phoneNumber: String
     ) {
-        client.postgrest["merchant_profiles"].update({
-            this["business_name"] = businessName.trim()
-            this["contact_name"] = contactName.trim()
-            this["phone_number"] = phoneNumber
-        }) {
-            filter { eq("user_id", userId) }
+        try {
+            client.postgrest["merchant_profiles"].update({
+                this["business_name"] = businessName.trim()
+                this["contact_name"] = contactName.trim()
+                this["phone_number"] = phoneNumber
+            }) {
+                filter { eq("user_id", userId) }
+            }
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            throw MerchantOnboardingException(
+                MerchantOnboardingFailure.messageForSaveFailure(failure)
+            )
         }
     }
 
     suspend fun submitForReview() {
-        val response = client.functions("submit-merchant-onboarding")
-        val status = response.status.value
-        if (status !in 200..299) {
+        try {
+            val response = client.functions.invoke("submit-merchant-onboarding")
+            val status = response.status.value
+            if (status !in 200..299) {
+                throw MerchantOnboardingException(
+                    MerchantOnboardingFailure.messageForHttpStatus(status)
+                )
+            }
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: MerchantOnboardingException) {
+            throw failure
+        } catch (failure: Exception) {
             throw MerchantOnboardingException(
-                MerchantOnboardingFailure.messageForHttpStatus(status)
+                MerchantOnboardingFailure.messageForSubmitFailure(failure)
             )
         }
     }

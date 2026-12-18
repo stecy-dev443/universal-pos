@@ -17,3 +17,12 @@ verify_jwt = false
 
 [functions.create-payout-destination]
 verify_jwt = false
+
+[functions.initialize-mpesa-payment]
+verify_jwt = false
+
+[functions.verify-mpesa-payment]
+verify_jwt = false
+
+[functions.mpesa-stk-callback]
+verify_jwt = false

@@ -26,6 +26,8 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
 
   const itemDescription = String(body.item_description ?? "").trim();
   const customerEmail = String(body.customer_email ?? "").trim().toLowerCase();
+  const customerName = String(body.customer_name ?? "").trim().slice(0, 100);
+  const transactionLocation = String(body.transaction_location ?? "").trim().slice(0, 160);
   const amountMinor = Number(body.amount_minor);
 
   if (itemDescription.length < 2 || itemDescription.length > 120) {
@@ -36,6 +38,10 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) || customerEmail.length > 254) {
     return json({ error: "Enter a valid customer email address." }, 422);
+  }
+
+  if (customerName.length < 2 || !transactionLocation) {
+    return json({ error: "Customer name and transaction location are required." }, 422);
   }
 
   const { data: profile, error: profileError } = await context.supabase
@@ -65,6 +71,8 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
       currency: "KES",
       payment_method: "paystack_checkout",
       provider: "paystack",
+      customer_name: customerName,
+      transaction_location: transactionLocation,
       provider_transaction_ref: reference,
       status: "created",
     })

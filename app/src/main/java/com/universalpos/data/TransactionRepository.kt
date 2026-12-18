@@ -19,6 +19,9 @@ data class PaymentTransaction(
     @SerialName("provider_channel") val providerChannel: String? = null,
     @SerialName("receipt_reference") val receiptReference: String,
     @SerialName("provider_transaction_ref") val providerReference: String? = null,
+    @SerialName("customer_name") val customerName: String? = null,
+    @SerialName("customer_phone") val customerPhone: String? = null,
+    @SerialName("transaction_location") val transactionLocation: String? = null,
     @SerialName("created_at") val createdAt: String
 )
 
@@ -38,6 +41,9 @@ class TransactionRepository(
                 "provider_channel",
                 "receipt_reference",
                 "provider_transaction_ref",
+                "customer_name",
+                "customer_phone",
+                "transaction_location",
                 "created_at"
             )
         ) {
