@@ -238,25 +238,8 @@ fun RecurringBillingScreen(
                 subscriptions.forEach { sub ->
                     val subStatus = sub.stringValue("status")
                     Text("${subStatus.uppercase()} · ${sub.stringValue("provider_account_reference")}", color = BillingInk, fontWeight = FontWeight.Bold)
-                    if (subStatus in listOf("pending_authorization", "active", "paused", "past_due")) {
-                        TextButton(
-                            onClick = {
-                                scope.launch {
-                                    saving = true
-                                    try {
-                                        repository.manage(buildJsonObject {
-                                            put("action", "cancel_subscription")
-                                            put("subscription_id", sub.stringValue("id"))
-                                        })
-                                        notice = "Subscription cancellation recorded. Confirm provider-side cancellation in the customer's Pesapal subscription controls."
-                                        refresh()
-                                    } catch (error: Exception) {
-                                        notice = error.message?.take(180) ?: "Could not cancel subscription."
-                                    } finally { saving = false }
-                                }
-                            },
-                            enabled = !saving
-                        ) { Text("Cancel subscription", color = BillingRed) }
+                    if (subStatus == "active" || subStatus == "pending_authorization") {
+                        Text("Provider-side cancellation is managed through the customer's Pesapal subscription controls.", color = BillingMuted, fontSize = 11.sp)
                     }
                 }
             }
