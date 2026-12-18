@@ -55,7 +55,27 @@ const handler = withSupabase({ auth: "user" }, async (request, context) => {
       const result = await queryResponse.json();
       if (queryResponse.ok && String(result.ResponseCode) === "0" && result.ResultCode !== undefined) {
         const code = Number(result.ResultCode);
-        if (code !== 0) {
+        if (code === 0) {
+          const { data: changed } = await context.supabaseAdmin.from("payment_transactions").update({
+            status: "authorized",
+            payment_method: "mpesa",
+            provider_channel: "mpesa",
+            authorized_at: new Date().toISOString(),
+            failure_code: null,
+            failure_message: null,
+            updated_at: new Date().toISOString(),
+          }).eq("id", transaction.id).in("status", ["created", "requires_action", "processing"]).select("id").maybeSingle();
+          if (changed) {
+            await context.supabaseAdmin.from("transaction_events").insert({
+              transaction_id: transaction.id,
+              merchant_id: userId,
+              event_type: "payment_authorized",
+              event_message: "Safaricom status query verified the M-Pesa payment.",
+              metadata: { checkout_request_id: checkoutId, result_code: code, result_description: String(result.ResultDesc ?? "").slice(0, 180) },
+              event_source: "daraja",
+            });
+          }
+        } else {
           const nextStatus = code === 1032 ? "cancelled" : "failed";
           await context.supabaseAdmin.from("payment_transactions").update({
             status: nextStatus, failure_code: "daraja_" + code,
