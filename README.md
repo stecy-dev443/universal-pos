@@ -75,7 +75,7 @@ On Windows, use `gradlew.bat`.
 ## Not yet enabled
 
 - Live payment acceptance (Paystack credentials, business KYB, and sandbox-to-production verification are not confirmed)
-- Direct Daraja M-Pesa STK Push, live M-Pesa / Airtel Money collections, or merchant disbursements
+- Production Daraja M-Pesa STK Push and live M-Pesa / Airtel Money collections (the Daraja STK implementation is in the open review branch only; it has not been deployed or sandbox-tested yet)
 - Card-present/NFC/SoftPOS acceptance and automated payout initiation/reconciliation (recipient registration is implemented; transfers remain disabled pending KYB/transfer eligibility and sandbox verification)
 - Automatic settlement or merchant disbursements
 - Full KYC document collection and an admin approval console
@@ -83,3 +83,18 @@ On Windows, use `gradlew.bat`.
 - Production release
 
 These require provider approval, secure SDK integration, sandbox testing, compliance review, and end-to-end verification. The current debug APK is for development/device review only, not live payment acceptance. The latest Android CI build includes payment, transaction-history, receipt, and payout-destination UI; Deno type-checking passes for all Edge Functions. Compose emulator tests cover payment validation, retryable verification, receipt gating, and payout destination input. Real merchant login, physical-device tests, provider secrets, webhook delivery, and sandbox transactions are still outstanding.
+
+### Daraja M-Pesa STK Push (review branch)
+
+The review branch adds a server-side STK Push flow alongside the existing Paystack card checkout. Configure these Supabase Edge Function secrets only after confirming the shortcode is authorized for the Daraja app:
+
+- `DARAJA_CONSUMER_KEY`
+- `DARAJA_CONSUMER_SECRET`
+- `DARAJA_SHORTCODE`
+- `DARAJA_PASSKEY`
+- `DARAJA_ENVIRONMENT` = `sandbox` for testing; do not switch to `production` before Safaricom approval and end-to-end verification.
+- Optional `DARAJA_TRANSACTION_TYPE` = `CustomerPayBillOnline` for PayBill or `CustomerBuyGoodsOnline` for Till.
+
+The callback endpoint is `https://xpixrdmarckbnnxxjvba.supabase.co/functions/v1/mpesa-stk-callback`. Register it with the relevant Daraja app if Safaricom requires callback URL registration for the product. The app only displays a successful payment after a callback or a Safaricom STK status query verifies the result. An accepted STK initiation response is not proof of payment.
+
+**Collection routing:** this first implementation uses one platform-configured shortcode/passkey. It collects to that shortcode; it does not dynamically route each merchant to a separate PayBill/Till. Confirm the approved collection/settlement arrangement before production. Never place Daraja credentials in the Android app or source control.
