@@ -321,7 +321,7 @@ private fun PaymentStatusCard(
 private fun StatusPanel(
     title: String,
     message: String,
-    reference: String,
+    reference: String?,
     receiptReference: String?,
     background: Color,
     titleColor: Color,
@@ -335,7 +335,7 @@ private fun StatusPanel(
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = titleColor, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(message, color = Ink, fontSize = 12.sp)
-            Text("Reference: $reference", color = Muted, fontSize = 10.sp)
+            if (reference != null) Text("Reference: $reference", color = Muted, fontSize = 10.sp)
             if (receiptReference != null) {
                 Text("Receipt: $receiptReference", color = Muted, fontSize = 10.sp)
             }
