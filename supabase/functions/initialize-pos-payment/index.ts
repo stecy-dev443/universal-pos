@@ -148,16 +148,33 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
     return json({ error: "Payment checkout could not be initialized. No payment was started." }, 502);
   }
 
-  const { error: updateError } = await context.supabaseAdmin
+  const { data: movedToAction, error: updateError } = await context.supabaseAdmin
     .from("payment_transactions")
     .update({
       status: "requires_action",
       updated_at: new Date().toISOString(),
     })
-    .eq("id", transaction.id);
+    .eq("id", transaction.id)
+    .eq("status", "created")
+    .select("id")
+    .maybeSingle();
 
   if (updateError) {
     return json({ error: "Checkout was created but the payment record could not be updated. Contact support." }, 500);
+  }
+
+  // A fast provider webhook may confirm or fail the payment before this
+  // initialization response finishes. Never downgrade that newer state.
+  if (!movedToAction) {
+    const { data: current, error: currentError } = await context.supabaseAdmin
+      .from("payment_transactions")
+      .select("status")
+      .eq("id", transaction.id)
+      .maybeSingle();
+
+    if (currentError || !current) {
+      return json({ error: "Checkout was created but its payment state could not be reconciled. Contact support." }, 500);
+    }
   }
 
   const { error: eventError } = await context.supabaseAdmin.from("transaction_events").insert({
