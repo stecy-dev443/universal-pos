@@ -10,6 +10,7 @@ import java.math.RoundingMode
 object PaymentRequestValidator {
     private const val MAX_ITEM_LENGTH = 120
     private val amountPattern = Regex("^\\d+(?:\\.\\d{1,2})?$")
+    private val emailPattern = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
 
     fun validate(itemDescription: String, amountText: String): ValidationResult {
         val item = itemDescription.trim()
@@ -24,6 +25,11 @@ object PaymentRequestValidator {
         return ValidationResult.Valid(
             ValidatedPaymentRequest(itemDescription = item, amountMinor = amountMinor)
         )
+    }
+
+    fun isValidCustomerEmail(input: String): Boolean {
+        val email = input.trim()
+        return email.length <= 254 && emailPattern.matches(email)
     }
 
     /**
