@@ -7,3 +7,10 @@ local.properties
 **/build/
 .externalNativeBuild/
 .cxx/
+
+# Local and provider credentials — never commit secrets
+.env
+.env.*
+!.env.example
+supabase/functions/.env
+supabase/.temp/
