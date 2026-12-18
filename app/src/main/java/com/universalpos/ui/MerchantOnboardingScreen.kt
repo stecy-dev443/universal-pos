@@ -2,6 +2,7 @@ package com.universalpos.ui
 
 import com.universalpos.data.MerchantProfile
 import com.universalpos.data.MerchantProfileRepository
+import com.universalpos.domain.MerchantOnboardingException
 import com.universalpos.domain.MerchantSignupValidator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val OnboardingCanvas = Color(0xFFF4F7F5)
@@ -55,6 +57,7 @@ fun MerchantOnboardingScreen(
     var contactName by remember(profile.userId) { mutableStateOf(profile.contactName.orEmpty()) }
     var phoneNumber by remember(profile.userId) { mutableStateOf(profile.phoneNumber.orEmpty()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var successMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -71,7 +74,7 @@ fun MerchantOnboardingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                TextButton(onClick = onSignOut) {
+                TextButton(onClick = onSignOut, enabled = !isLoading) {
                     Text("Sign out", color = OnboardingGreen)
                 }
             }
@@ -97,36 +100,43 @@ fun MerchantOnboardingScreen(
                 ) {
                     OutlinedTextField(
                         value = businessName,
-                        onValueChange = { businessName = it; errorMessage = null },
+                        onValueChange = { businessName = it; errorMessage = null; successMessage = null },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Business name") },
-                        singleLine = true
+                        singleLine = true,
+                        enabled = !isLoading
                     )
                     OutlinedTextField(
                         value = contactName,
-                        onValueChange = { contactName = it; errorMessage = null },
+                        onValueChange = { contactName = it; errorMessage = null; successMessage = null },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Contact person's full name") },
-                        singleLine = true
+                        singleLine = true,
+                        enabled = !isLoading
                     )
                     OutlinedTextField(
                         value = phoneNumber,
-                        onValueChange = { phoneNumber = it; errorMessage = null },
+                        onValueChange = { phoneNumber = it; errorMessage = null; successMessage = null },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Kenyan mobile number") },
                         placeholder = { Text("07... or +254...") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        singleLine = true
+                        singleLine = true,
+                        enabled = !isLoading
                     )
                     Text("Country: Kenya   ·   Settlement currency: KES", color = OnboardingMuted, fontSize = 12.sp)
 
-                    if (errorMessage != null) {
-                        Text(errorMessage!!, color = Color(0xFFB3261E), fontSize = 12.sp)
+                    errorMessage?.let {
+                        Text(it, color = Color(0xFFB3261E), fontSize = 12.sp)
+                    }
+                    successMessage?.let {
+                        Text(it, color = OnboardingGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     Button(
                         onClick = {
                             errorMessage = null
+                            successMessage = null
                             val normalizedPhone = MerchantSignupValidator.normalizeKenyanPhone(phoneNumber)
                             when {
                                 businessName.trim().length !in 2..80 ->
@@ -145,9 +155,14 @@ fun MerchantOnboardingScreen(
                                             phoneNumber = normalizedPhone
                                         )
                                         repository.submitForReview()
+                                        successMessage = "Your profile has been submitted for review."
+                                        delay(900)
                                         onSubmitted()
+                                    } catch (failure: MerchantOnboardingException) {
+                                        errorMessage = failure.userMessage
                                     } catch (_: Exception) {
-                                        errorMessage = "We couldn't submit your profile. Check your connection and try again."
+                                        // Keep the form values and never expose raw SDK/backend exceptions.
+                                        errorMessage = "We couldn't save or submit your details. Check your connection and try again. Your entries are still here."
                                     } finally {
                                         isLoading = false
                                     }
@@ -160,10 +175,28 @@ fun MerchantOnboardingScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = OnboardingGreen)
                     ) {
                         if (isLoading) {
-                            CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.height(20.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.padding(horizontal = 6.dp))
+                                Text("Submitting…", fontWeight = FontWeight.Bold)
+                            }
                         } else {
                             Text("Submit for review", fontWeight = FontWeight.Bold)
                         }
+                    }
+                    if (errorMessage != null && !isLoading) {
+                        Text(
+                            "You can correct any details above and try again.",
+                            color = OnboardingMuted,
+                            fontSize = 11.sp
+                        )
                     }
                 }
             }
