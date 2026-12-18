@@ -41,7 +41,7 @@ fun UniversalPosApp() {
                 Text("Loading secure merchant session.")
             }
         }
-        SessionStatus.NotAuthenticated -> {
+        is SessionStatus.NotAuthenticated, is SessionStatus.RefreshFailure -> {
             AuthScreen(authRepository = authRepository)
         }
     }
