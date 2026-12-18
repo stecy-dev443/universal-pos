@@ -44,7 +44,7 @@ class AuthRepository(
         email: String,
         password: String,
         locationConsent: Boolean = false,
-        location: ApproximateLoginLocation? = null
+        locationProvider: (() -> ApproximateLoginLocation?)? = null
     ): AuthResult = try {
         client.auth.signInWith(Email) {
             this.email = email.trim().lowercase()
@@ -54,6 +54,7 @@ class AuthRepository(
         // independent from the login screen's lifecycle so navigation cannot cancel it.
         withContext(NonCancellable) {
             try {
+                val location = if (locationConsent) locationProvider?.invoke() else null
                 LoginActivityRepository(client).recordSuccessfulLogin(location, locationConsent)
             } catch (_: Exception) {
                 // Login must succeed even if the optional activity log is unavailable.
