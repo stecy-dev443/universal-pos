@@ -31,7 +31,7 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
 
   const { data: transaction, error: transactionError } = await context.supabase
     .from("payment_transactions")
-    .select("id, amount_minor, currency, status, receipt_reference, provider_transaction_ref")
+    .select("id, item_description, amount_minor, currency, status, receipt_reference, provider_transaction_ref")
     .eq("merchant_id", userId)
     .eq("provider", "paystack")
     .eq("provider_transaction_ref", reference)
@@ -45,6 +45,7 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
       status: transaction.status,
       reference,
       receipt_reference: transaction.receipt_reference,
+      item_description: transaction.item_description,
       amount_minor: transaction.amount_minor,
       currency: transaction.currency,
     });
@@ -160,6 +161,7 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
     status: finalStatus,
     reference,
     receipt_reference: transaction.receipt_reference,
+    item_description: transaction.item_description,
     amount_minor: transaction.amount_minor,
     currency: transaction.currency,
     payment_method: payment.channel ?? null,
