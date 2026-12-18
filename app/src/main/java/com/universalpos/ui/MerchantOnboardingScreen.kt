@@ -49,8 +49,7 @@ fun MerchantOnboardingScreen(
     profile: MerchantProfile,
     repository: MerchantProfileRepository,
     onSubmitted: () -> Unit,
-    onSignOut: () -> Unit,
-    onRetry: (() -> Unit)? = null
+    onSignOut: () -> Unit
 ) {
     var businessName by remember(profile.userId) { mutableStateOf(profile.businessName) }
     var contactName by remember(profile.userId) { mutableStateOf(profile.contactName.orEmpty()) }
@@ -176,7 +175,8 @@ fun MerchantOnboardingScreen(
 fun MerchantStatusScreen(
     title: String,
     message: String,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onRetry: (() -> Unit)? = null
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = OnboardingCanvas) {
         Column(
