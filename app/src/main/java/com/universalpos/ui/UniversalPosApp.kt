@@ -42,10 +42,7 @@ fun UniversalPosApp() {
             }
         }
         SessionStatus.NotAuthenticated -> {
-            AuthScreen(
-                authRepository = authRepository,
-                onAuthenticated = { }
-            )
+            AuthScreen(authRepository = authRepository)
         }
     }
 }
