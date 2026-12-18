@@ -52,8 +52,7 @@ private enum class AuthMode { SIGN_IN, SIGN_UP }
 
 @Composable
 fun AuthScreen(
-    authRepository: AuthRepository,
-    onAuthenticated: () -> Unit
+    authRepository: AuthRepository
 ) {
     var mode by remember { mutableStateOf(AuthMode.SIGN_IN) }
     var businessName by remember { mutableStateOf("") }
@@ -172,7 +171,7 @@ fun AuthScreen(
                                 scope.launch {
                                     isLoading = true
                                     when (val result = authRepository.signIn(email, password)) {
-                                        AuthResult.Authenticated -> onAuthenticated()
+                                        AuthResult.Authenticated -> Unit
                                         AuthResult.EmailConfirmationRequired -> successMessage = "Check your email to confirm your account."
                                         is AuthResult.Failed -> errorMessage = result.message
                                     }
@@ -196,7 +195,7 @@ fun AuthScreen(
                                         scope.launch {
                                             isLoading = true
                                             when (val result = authRepository.signUp(validation.value)) {
-                                                AuthResult.Authenticated -> onAuthenticated()
+                                                AuthResult.Authenticated -> Unit
                                                 AuthResult.EmailConfirmationRequired -> {
                                                     mode = AuthMode.SIGN_IN
                                                     successMessage = "Account created. Check your email to confirm, then sign in."
