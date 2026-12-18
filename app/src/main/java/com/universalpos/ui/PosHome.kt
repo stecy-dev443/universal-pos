@@ -301,8 +301,16 @@ private fun PaymentStatusCard(
                 background = PaleRed,
                 titleColor = Red
             ) {
-                Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
-                    Text("Try another payment")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.canRetryVerification && state.reference != null) {
+                        Button(
+                            onClick = { onCheckPaymentStatus(state.reference) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Green)
+                        ) {
+                            Text("Check status")
+                        }
+                    }
+                    TextButton(onClick = onDismiss) { Text("New payment", color = Green) }
                 }
             }
         }
