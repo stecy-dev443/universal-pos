@@ -65,6 +65,13 @@ function parsePaystackSignature(header: string): { timestamp: number; signatures
   return { timestamp, signatures };
 }
 
+function normalizePaymentMethod(channel: unknown): string {
+  const method = String(channel ?? "").toLowerCase();
+  return ["card", "mpesa", "airtel_money", "qr"].includes(method)
+    ? method
+    : "paystack_checkout";
+}
+
 async function verifyWebhookSignature(request: Request, rawBody: string): Promise<boolean | "misconfigured"> {
   const modernHeader = request.headers.get("Paystack-Signature");
   if (modernHeader) {
