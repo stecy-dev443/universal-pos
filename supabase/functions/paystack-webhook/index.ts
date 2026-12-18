@@ -127,7 +127,9 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
   const eventName = String(payload.event ?? "");
   const data = payload.data ?? {};
   const reference = String(
-    data.reference ?? data.transaction?.reference ?? data.transaction_reference ?? "",
+    eventName === "refund.processed"
+      ? data.transaction_reference ?? data.transaction?.reference ?? data.reference ?? ""
+      : data.reference ?? data.transaction?.reference ?? "",
   ).trim();
 
   if (!reference) return json({ received: true });
