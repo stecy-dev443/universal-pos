@@ -336,7 +336,7 @@ private fun PaymentStatusCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (state.canRetryVerification && state.reference != null) {
                         Button(
-                            onClick = { onCheckPaymentStatus(state.reference) },
+                            onClick = { state.reference?.let(onCheckPaymentStatus) },
                             colors = ButtonDefaults.buttonColors(containerColor = Green)
                         ) {
                             Text("Check status")
