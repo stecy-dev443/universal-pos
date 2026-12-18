@@ -18,9 +18,9 @@
 ## Prioritized tasks
 
 ### P0 — Make the project reproducibly buildable and testable
-- [ ] Inspect all project files, Android Gradle configuration, wrapper, CI, and existing tests.
-- [ ] Ensure a committed Gradle wrapper and a CI workflow can build and run available tests.
-- [ ] Add focused tests for money parsing/formatting and payment-request validation.
+- [x] Inspect the existing README, Android entry screen, manifest, Gradle configuration, and Supabase migrations; confirm no wrapper, CI workflow, or test sources were present.
+- [ ] Add a committed Gradle wrapper and verify the Android CI workflow builds and runs tests on the latest commit. (CI workflow added; first run failed during SDK setup before compilation. Updated the SDK setup action; latest commit has no reported run yet.)
+- [x] Add focused JVM unit tests for KES minor-unit parsing and payment-request validation.
 - **Acceptance:** clean CI build and tests pass from a fresh checkout; no secrets are committed.
 
 ### P1 — Complete the merchant app foundation
@@ -66,3 +66,4 @@
 ## Change log
 
 - 2026-12-18: Created this plan after inspecting the repository README, Android activity/build configuration, and both initial Supabase migrations. No implementation status is assumed without test evidence.
+- 2026-12-18: Added a pure Kotlin payment-request validator, JUnit cases, and an Android CI workflow. Standalone Kotlin smoke test passed 20 cases (4 valid amount inputs, 12 invalid amount inputs, 4 request validation cases). The first GitHub Actions run failed in Android SDK setup because the v3 action attempted to install the retired `tools` package before Gradle ran. The workflow was corrected to use Android SDK setup v4; a run for the latest commit has not yet appeared, so the full Android build and JUnit execution remain unverified.
