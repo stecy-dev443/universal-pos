@@ -171,7 +171,7 @@ fun PosHome(
                                 is ValidationResult.Invalid -> when (validation.error) {
                                     ValidationError.EMPTY_ITEM -> "Enter the item or service to continue."
                                     ValidationError.ITEM_TOO_LONG -> "Keep the item description to 120 characters or fewer."
-                                    ValidationError.INVALID_AMOUNT -> "Enter a valid amount greater than zero, with no more than two decimal places."
+                                    ValidationError.INVALID_AMOUNT -> "Enter at least KES 1.00, with no more than two decimal places."
                                 }
                                 is ValidationResult.Valid -> {
                                     if (!PaymentRequestValidator.isValidCustomerEmail(customerEmail)) {
