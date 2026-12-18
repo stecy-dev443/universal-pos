@@ -17,11 +17,11 @@
 
 ### P0 — Make the project reproducibly buildable and testable
 - [x] Inspect the README, Android entry screen, manifest, Gradle configuration, and Supabase migrations; confirm no wrapper, CI workflow, or test sources existed at baseline.
-- [x] Add Android CI using pinned Gradle 8.9 and verify unit tests plus debug APK assembly. GitHub Actions run #26 completed successfully after setup-android v4 and the palette fix.
-- [x] Add the official Gradle 8.9 wrapper scripts/JAR, executable Unix script, and pinned distribution SHA-256. CI verified the official wrapper JAR checksum and `./gradlew --version`.
-- [x] Complete the wrapper-based unit-test and APK-assembly run. GitHub Actions run #1 passed; the debug APK was uploaded as artifact `universal-pos-debug-apk`.
-- [x] Add focused JVM unit tests for KES minor-unit parsing and payment-request validation.
-- **Acceptance:** CI build and tests pass from a fresh checkout; no secrets are committed. **Met:** wrapper checksum, wrapper launch, unit tests, APK assembly, and artifact upload all passed.
+- [x] Add Android CI using the committed Gradle 9.3.1 wrapper, AGP 9.1.1, Kotlin 2.4.21, and Android API 37. The wrapper JAR and distribution checksums are verified in CI.
+- [x] Add the official Gradle 9.3.1 wrapper scripts/JAR, executable Unix script, and pinned distribution SHA-256. CI verifies the official wrapper JAR checksum and `./gradlew --version`.
+- [x] Complete wrapper-based unit tests, debug APK assembly, and artifact upload. The latest merchant-auth CI run passed all steps and uploaded `universal-pos-debug-apk`.
+- [x] Add focused JVM unit tests for KES minor-unit parsing, payment-request validation, and Kenyan merchant-signup validation.
+- **Acceptance:** CI build and tests pass from a fresh checkout; no secrets are committed. **Met:** wrapper checksum, wrapper launch, unit tests, APK assembly, and artifact upload all passed with the current Android toolchain.
 
 ### P1 — Complete the merchant app foundation
 - [x] Move the merchant screen into `ui/PosHome.kt` and keep domain validation in `domain/PaymentRequestValidator.kt`.
@@ -36,9 +36,12 @@
 - [x] Inspect RLS policies and client grants: merchants can read only their own records; payment lifecycle/provider fields and transaction-event writes are not client-writable.
 - [x] Harden `public.handle_new_merchant_profile()`: empty search path; revoke EXECUTE from PUBLIC, anon, and authenticated. The security advisor now reports zero security lints.
 - [ ] Reconcile migration history before any `supabase db push`. The remote history contains `20261217102951_auth_merchant_profile_trigger` and `20261218054051_harden_merchant_profile_trigger`, but the repository's `20261217140000_initial_pos_schema` and `20261217143000_harden_client_column_privileges` are not recorded remotely.
-- [ ] Implement merchant sign-in/session handling and profile onboarding.
-- [x] Add Android INTERNET permission and confirm an active Supabase publishable key is available for client use (key value is not copied into source yet).
-- [ ] Connect app data access using a publishable key only; keep Supabase secret and Paystack keys server-side.
+- [x] Add Supabase Kotlin 3.9.0 client with Auth, Postgrest, and Functions; use the publishable key only in BuildConfig, PKCE, persisted sessions, and the `universalpos://auth-callback` deep link.
+- [x] Implement merchant sign-up/sign-in repository and Compose screens, session routing, and sign-out. CI compiles the flow and passes the signup validation tests.
+- [x] Add Android INTERNET permission and confirm the active Supabase publishable key is configured; no secret/service-role key is included in the app.
+- [ ] Configure the Supabase Auth redirect allowlist for `universalpos://auth-callback` and verify email confirmation end to end.
+- [ ] Implement profile onboarding/status gates for `incomplete`, `pending_review`, `approved`, and `suspended` merchant states.
+- [ ] Connect app data access using the publishable key only; keep Supabase secret and Paystack keys server-side.
 - [ ] Run cross-merchant RLS isolation tests with two disposable test accounts. The live auth-trigger invocation test also remains outstanding.
 - **Acceptance:** authenticated merchants can access only their own permitted records; security tests pass.
 
@@ -64,7 +67,7 @@
 
 ## Risks and blockers
 
-- The original Android build baseline passed with Gradle 8.9. The Supabase 3.9.0 integration introduced a transitive AndroidX Lifecycle 2.11 dependency requiring compileSdk 37 / AGP 9.1.0. The toolchain has been upgraded to AGP 9.1.1, Gradle 9.3.1, Kotlin 2.4.21, and API 37; the first CI attempt exposed the SDK Manager's `android-37.0` package naming, now corrected with a compatibility symlink. Reverification is pending.
+- Supabase Kotlin 3.9.0 brings AndroidX Lifecycle 2.11, requiring compileSdk 37 / AGP 9.1.0. The toolchain is now AGP 9.1.1, Gradle 9.3.1, Kotlin 2.4.21, and API 37. The SDK Manager's `android-37.0` package name is handled by a CI symlink; the latest CI run passed tests, APK assembly, and artifact upload.
 - Supabase migration history is out of sync with the repository. Do not run `supabase db push` until the two unrecorded schema migrations are safely baselined/reconciled.
 - Paystack is the researched primary candidate, but the platform's merchant account, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
 - The auth trigger remains attached to `auth.users`; its function ACL and search path are hardened and security lints are zero. A synthetic auth-user insert test was blocked by the execution safety layer, so trigger execution is not yet end-to-end verified.
@@ -80,7 +83,8 @@
 - 2026-12-18: Located the existing `Universal.pos` Supabase project under the BinX account. Confirmed it is healthy, has four RLS-enabled public tables, no Edge Functions, and no records. Verified merchant RLS policies and client column grants. Retrieved the active publishable key metadata (no secret key was accessed).
 - 2026-12-18: Added Android INTERNET permission for upcoming HTTPS auth/API calls.
 - 2026-12-18: Hardened `public.handle_new_merchant_profile()` with an empty search path and revoked EXECUTE from PUBLIC, anon, and authenticated. Verified the auth trigger remains present, clients cannot execute the function, and Supabase security advisors return zero security lints. Added the matching migration file to GitHub.
-- 2026-12-18: Added the official Gradle 8.9 wrapper and passed wrapper-based unit tests, APK assembly, and artifact upload. Supabase SDK 3.9.0 then required Android API 37 / AGP 9.1.0 through AndroidX Lifecycle 2.11. The toolchain was upgraded to AGP 9.1.1, Gradle 9.3.1, Kotlin 2.4.21, and API 37. The first API 37 CI attempt showed SDK Manager publishes the platform as `android-37.0`; the workflow now installs that package and adds a legacy path symlink. Reverification pending.
+- 2026-12-18: Added the official Gradle 9.3.1 wrapper, upgraded AGP/Kotlin/compileSdk to satisfy Supabase 3.9.0's AndroidX Lifecycle 2.11 metadata, and fixed the API 37.0 SDK package path. The current merchant-auth CI run passed wrapper verification, JUnit tests, APK assembly, and artifact upload.
+- 2026-12-18: Added Supabase Auth/Postgrest/Functions client, PKCE deep-link handling, merchant sign-up/sign-in UI and repository, sign-out, and Kenyan merchant-signup validation. End-to-end email confirmation, merchant profile approval gates, and provider data access remain outstanding.
 - 2026-12-18: Researched Paystack's Kenya fit and selected it as the primary integration candidate, subject to business KYB and sandbox credentials. Official docs: https://paystack.com/docs/v2/ke/payments/ ; https://paystack.com/docs/v2/ke/payments/in-person ; https://paystack.com/docs/v2/ke/disbursements/ .
 - 2026-12-18: Confirmed current Paystack webhooks use the separate `Paystack-Signature` signing secret (`whsec_`) with timestamp + raw-body HMAC-SHA512 and a 300-second replay window; `X-Paystack-Signature` is deprecated. Official docs: https://paystack.com/docs/v2/ke/developer-tools/integration/webhooks .
 - 2026-12-18: Added ignore rules for local `.env` files and Supabase Function secrets; verified the rules with `git check-ignore` in a clean temporary repository.
