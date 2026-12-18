@@ -2,9 +2,6 @@ package com.universalpos.data
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
-import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.query.Columns
-import io.github.jan.supabase.postgrest.query.Order
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
@@ -26,22 +23,6 @@ data class InitializePaymentResponse(
     val reference: String,
     @SerialName("transaction_id") val transactionId: String,
     @SerialName("receipt_reference") val receiptReference: String
-)
-
-@Serializable
-data class PaymentTransaction(
-    val id: String,
-    @SerialName("item_description") val itemDescription: String,
-    @SerialName("amount_minor") val amountMinor: Long,
-    val currency: String,
-    @SerialName("payment_method") val paymentMethod: String,
-    val provider: String? = null,
-    val status: String,
-    @SerialName("payout_status") val payoutStatus: String,
-    @SerialName("receipt_reference") val receiptReference: String,
-    @SerialName("created_at") val createdAt: String,
-    @SerialName("authorized_at") val authorizedAt: String? = null,
-    @SerialName("settled_at") val settledAt: String? = null
 )
 
 @Serializable
@@ -78,28 +59,6 @@ class PaymentRepository(
         )
         return json.decodeFromString(response.bodyAsText())
     }
-
-    suspend fun fetchRecentTransactions(merchantId: String): List<PaymentTransaction> =
-        client.postgrest["payment_transactions"].select(
-            Columns.list(
-                "id",
-                "item_description",
-                "amount_minor",
-                "currency",
-                "payment_method",
-                "provider",
-                "status",
-                "payout_status",
-                "receipt_reference",
-                "created_at",
-                "authorized_at",
-                "settled_at"
-            )
-        ) {
-            filter { eq("merchant_id", merchantId) }
-            order("created_at", Order.DESCENDING)
-            limit(50)
-        }.decodeList<PaymentTransaction>()
 
     suspend fun verifyPayment(reference: String): VerifyPaymentResponse {
         val response = client.functions(
