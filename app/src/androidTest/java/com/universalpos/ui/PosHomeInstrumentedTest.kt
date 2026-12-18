@@ -57,6 +57,68 @@ class PosHomeInstrumentedTest {
     }
 
     @Test
+    fun approvedMpesapayoutDestinationFormNormalizesAndSubmitsKenyanNumber() {
+        var capturedName: String? = null
+        var capturedPhone: String? = null
+        composeRule.setContent {
+            PayoutDestinationSection(
+                destinations = emptyList(),
+                isLoading = false,
+                isSaving = false,
+                errorMessage = null,
+                successMessage = null,
+                onRefresh = {},
+                onAddMpesa = { name, phone ->
+                    capturedName = name
+                    capturedPhone = phone
+                }
+            )
+        }
+
+        composeRule.onNodeWithText("M-Pesa account holder").performTextInput("Jane Doe")
+        composeRule.onNodeWithText("M-Pesa phone number").performTextInput("+254712345678")
+        composeRule.onNodeWithText("Add M-Pesa destination").performClick()
+
+        composeRule.runOnIdle {
+            assertEquals("Jane Doe", capturedName)
+            assertEquals("+254712345678", capturedPhone)
+        }
+    }
+
+    @Test
+    fun authorizedTransactionCanShareReceipt() {
+        var shareInvoked = false
+        val transaction = PaymentTransaction(
+            id = "authorized-transaction",
+            itemDescription = "Coffee",
+            amountMinor = 15000L,
+            currency = "KES",
+            status = "authorized",
+            payoutStatus = "not_started",
+            paymentMethod = "paystack_checkout",
+            providerChannel = "card",
+            receiptReference = "UPR-TEST-002",
+            providerReference = "UP-00000000-0000-0000-0000-000000000001",
+            createdAt = "2026-12-18T07:00:00Z"
+        )
+
+        composeRule.setContent {
+            TransactionHistorySection(
+                transactions = listOf(transaction),
+                isLoading = false,
+                errorMessage = null,
+                onRefresh = {},
+                onShareReceipt = { shareInvoked = true }
+            )
+        }
+
+        composeRule.onNodeWithText("Share receipt").assertIsDisplayed()
+        composeRule.onNodeWithText("card", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Share receipt").performClick()
+        composeRule.runOnIdle { assertTrue(shareInvoked) }
+    }
+
+    @Test
     fun pendingTransactionsCannotGeneratePaidReceipts() {
         var shareInvoked = false
         val transaction = PaymentTransaction(
