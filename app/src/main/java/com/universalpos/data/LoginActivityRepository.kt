@@ -30,17 +30,17 @@ class LoginActivityRepository(
      * when the merchant explicitly opted in and Android granted approximate access.
      * This is device-reported context, not verified proof of physical presence.
      */
-    suspend fun recordSuccessfulLogin(location: ApproximateLoginLocation?) {
+    suspend fun recordSuccessfulLogin(location: ApproximateLoginLocation?, locationConsent: Boolean) {
         val userId = client.auth.currentUserOrNull()?.id ?: return
         val hasLocation = location != null
         client.postgrest["merchant_login_activity"].insert(
             LoginActivityInsert(
                 userId = userId,
-                locationConsent = hasLocation,
+                locationConsent = locationConsent,
                 latitude = location?.latitude,
                 longitude = location?.longitude,
                 accuracyMeters = location?.accuracyMeters,
-                locationSource = if (hasLocation) "android_approximate" else "not_shared"
+                locationSource = when { !locationConsent -> "not_shared"; hasLocation -> "android_approximate"; else -> "unavailable" }
             )
         )
     }
