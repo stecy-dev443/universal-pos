@@ -50,7 +50,7 @@ fun PayoutDestinationSection(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = accountName, onValueChange = { accountName = it; validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("M-Pesa account holder") }, singleLine = true, enabled = !isSaving)
                 OutlinedTextField(value = phoneNumber, onValueChange = { phoneNumber = it.filter { ch -> ch.isDigit() || ch == '+' }; validationMessage = null }, modifier = Modifier.fillMaxWidth(), label = { Text("M-Pesa phone number") }, placeholder = { Text("0712345678 or +254712345678") }, singleLine = true, enabled = !isSaving, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-                Text("Your full number is sent directly to Paystack over HTTPS to register the recipient. Universal POS stores only Paystack's recipient token and a masked number.", color = Color(0xFF687777), fontSize = 10.sp)
+                Text("Your number is sent securely to the Universal POS server and forwarded to Paystack to register the recipient. Universal POS stores only Paystack's recipient token and a masked number.", color = Color(0xFF687777), fontSize = 10.sp)
                 Button(onClick = {
                     val compact = phoneNumber.replace(" ", "").replace("-", "")
                     val validPhone = Regex("^(?:\\+254|0)[17]\\d{8}$").matches(compact)
