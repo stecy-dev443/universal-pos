@@ -106,6 +106,7 @@ function normalizePaymentMethod(channel: unknown): string {
 
   const updateFields: Record<string, unknown> = {
     status: nextStatus,
+    payment_method: normalizePaymentMethod(payment.channel),
     card_brand: payment.authorization?.brand ?? null,
     card_last4: payment.authorization?.last4 ?? null,
     provider_channel: payment.channel ?? null,
