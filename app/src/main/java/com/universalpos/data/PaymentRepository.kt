@@ -33,6 +33,7 @@ data class VerifyPaymentResponse(
     val status: String,
     val reference: String,
     @SerialName("receipt_reference") val receiptReference: String,
+    @SerialName("item_description") val itemDescription: String,
     @SerialName("amount_minor") val amountMinor: Long,
     val currency: String,
     @SerialName("payment_method") val paymentMethod: String? = null
