@@ -9,7 +9,7 @@ create table if not exists public.merchant_login_activity (
   longitude numeric(5,2),
   accuracy_meters real,
   location_source text not null default 'not_shared'
-    check (location_source in ('android_approximate', 'not_shared')),
+    check (location_source in ('android_approximate', 'not_shared', 'unavailable')),
   created_at timestamptz not null default now(),
   constraint merchant_login_latitude_range
     check (latitude is null or latitude between -90 and 90),
@@ -21,7 +21,7 @@ create table if not exists public.merchant_login_activity (
     check (
       (location_consent = false and latitude is null and longitude is null and location_source = 'not_shared')
       or
-      (location_consent = true and location_source = 'android_approximate')
+      (location_consent = true and location_source in ('android_approximate', 'unavailable'))
     )
 );
 
