@@ -1,0 +1,48 @@
+package com.universalpos
+
+import com.universalpos.domain.PaymentRequestValidator
+import com.universalpos.domain.ValidationError
+import com.universalpos.domain.ValidationResult
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PaymentRequestValidatorTest {
+    @Test
+    fun parsesWholeAndDecimalAmountsAsMinorUnits() {
+        assertEquals(100L, PaymentRequestValidator.parseKesToMinorUnits("1"))
+        assertEquals(1250L, PaymentRequestValidator.parseKesToMinorUnits("12.5"))
+        assertEquals(1255L, PaymentRequestValidator.parseKesToMinorUnits("12.55"))
+        assertEquals(50L, PaymentRequestValidator.parseKesToMinorUnits(" 0.50 "))
+    }
+
+    @Test
+    fun rejectsInvalidOrUnsafeAmounts() {
+        listOf("", "0", "0.00", "-1", "+1", "1,000", "KES 10", "1.234", "1e3", ".50", "1.", "99999999999999999999")
+            .forEach { assertNull("Expected '$it' to be rejected", PaymentRequestValidator.parseKesToMinorUnits(it)) }
+    }
+
+    @Test
+    fun trimsItemAndReturnsValidatedMinorUnits() {
+        val result = PaymentRequestValidator.validate("  Coffee  ", "150.00")
+        assertTrue(result is ValidationResult.Valid)
+        assertEquals("Coffee", (result as ValidationResult.Valid).request.itemDescription)
+        assertEquals(15000L, result.request.amountMinor)
+    }
+
+    @Test
+    fun rejectsBlankAndOverlongItemDescriptions() {
+        val blank = PaymentRequestValidator.validate("  ", "10")
+        assertEquals(ValidationError.EMPTY_ITEM, (blank as ValidationResult.Invalid).error)
+
+        val tooLong = PaymentRequestValidator.validate("x".repeat(121), "10")
+        assertEquals(ValidationError.ITEM_TOO_LONG, (tooLong as ValidationResult.Invalid).error)
+    }
+
+    @Test
+    fun rejectsInvalidAmountEvenWhenItemIsValid() {
+        val result = PaymentRequestValidator.validate("Coffee", "0")
+        assertEquals(ValidationError.INVALID_AMOUNT, (result as ValidationResult.Invalid).error)
+    }
+}
