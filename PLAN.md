@@ -60,10 +60,10 @@
 
 - Payment provider is not selected or verified; live processing cannot be implemented safely until provider capabilities and approval requirements are confirmed.
 - Supabase project credentials/environment and migration application status are not verified by this repository audit.
-- Android SDK/build execution has not yet been verified in this session.
+- Android SDK/build execution has not yet been verified in this session. The first Actions run failed before Gradle compilation because setup-android v3 attempted to install Google's retired `tools` SDK package. The workflow now uses setup-android v4. GitHub has not reported a run for the newer commit or PR #2; the container cannot resolve github.com and has no Gradle installation, so full Android build verification remains blocked.
 - Card-present SoftPOS requires specific acquirer/provider approval and certified SDK/hardware; it must not be implied by a generic card checkout screen.
 
 ## Change log
 
 - 2026-12-18: Created this plan after inspecting the repository README, Android activity/build configuration, and both initial Supabase migrations. No implementation status is assumed without test evidence.
-- 2026-12-18: Added a pure Kotlin payment-request validator, JUnit cases, and an Android CI workflow. Standalone Kotlin smoke test passed 20 cases (4 valid amount inputs, 12 invalid amount inputs, 4 request validation cases). The first GitHub Actions run failed in Android SDK setup because the v3 action attempted to install the retired `tools` package before Gradle ran. The workflow was corrected to use Android SDK setup v4; a run for the latest commit has not yet appeared, so the full Android build and JUnit execution remain unverified.
+- 2026-12-18: Added a pure Kotlin payment-request validator, JUnit cases, and an Android CI workflow. Standalone Kotlin smoke test passed 20 cases (4 valid amount inputs, 12 invalid amount inputs, 4 request validation cases). The first GitHub Actions run failed in Android SDK setup because the v3 action attempted to install the retired `tools` package before Gradle ran. Updated the workflow to setup-android v4 and opened PR #2 to exercise the corrected workflow. No run is reported for the latest push or PR; full Android build and JUnit execution remain unverified.
