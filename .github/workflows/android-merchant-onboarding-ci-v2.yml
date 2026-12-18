@@ -59,7 +59,9 @@ jobs:
 
   instrumented-tests:
     needs: build-and-test
-    runs-on: ubuntu-latest
+    # Pin emulator CI to the supported Ubuntu 24.04 hosted image. The 2026-12-18
+    # Ubuntu 26.04 runner reached the emulator action but never exposed emulator-5554.
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - name: Check out source
