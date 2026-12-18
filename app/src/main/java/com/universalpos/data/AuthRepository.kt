@@ -5,6 +5,8 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -38,10 +40,24 @@ class AuthRepository(
         AuthResult.Failed(messageFor(error.message))
     }
 
-    suspend fun signIn(email: String, password: String): AuthResult = try {
+    suspend fun signIn(
+        email: String,
+        password: String,
+        locationConsent: Boolean = false,
+        location: ApproximateLoginLocation? = null
+    ): AuthResult = try {
         client.auth.signInWith(Email) {
             this.email = email.trim().lowercase()
             this.password = password
+        }
+        // Auth state changes immediately after sign-in; keep the best-effort audit write
+        // independent from the login screen's lifecycle so navigation cannot cancel it.
+        withContext(NonCancellable) {
+            try {
+                LoginActivityRepository(client).recordSuccessfulLogin(location, locationConsent)
+            } catch (_: Exception) {
+                // Login must succeed even if the optional activity log is unavailable.
+            }
         }
         AuthResult.Authenticated
     } catch (cancelled: CancellationException) {
