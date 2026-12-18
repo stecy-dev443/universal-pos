@@ -42,6 +42,15 @@ class PaymentRequestValidatorTest {
     }
 
     @Test
+    fun validatesCustomerEmailForHostedCheckout() {
+        listOf("customer@example.com", "shop+receipt@domain.co.ke").forEach {
+            assertTrue(PaymentRequestValidator.isValidCustomerEmail(it))
+        }
+        listOf("", "missing-at-sign", "name@", "@domain.com", "name @domain.com", "a".repeat(250) + "@x.com")
+            .forEach { assertTrue(!PaymentRequestValidator.isValidCustomerEmail(it)) }
+    }
+
+    @Test
     fun rejectsInvalidAmountEvenWhenItemIsValid() {
         val result = PaymentRequestValidator.validate("Coffee", "0")
         assertEquals(ValidationError.INVALID_AMOUNT, (result as ValidationResult.Invalid).error)
