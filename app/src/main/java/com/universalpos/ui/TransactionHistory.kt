@@ -125,6 +125,7 @@ private fun TransactionCard(
             }
             Text("Receipt reference: ${transaction.receiptReference}", color = Color(0xFF687777), fontSize = 10.sp)
             Text("Method: ${transaction.paymentMethod.replace('_', ' ')}", color = Color(0xFF687777), fontSize = 10.sp)
+            Text("Payout: ${transaction.payoutStatus.replace('_', ' ').uppercase(Locale.ROOT)}", color = Color(0xFF687777), fontSize = 10.sp)
             if (confirmed) {
                 Button(
                     onClick = { onShareReceipt(transaction) },
