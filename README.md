@@ -42,6 +42,10 @@ Tables:
 
 All exposed tables have Row Level Security enabled. Merchants can read only their own records. Transaction status changes and merchant approval status are not writable by merchant clients; trusted server-side code owns those transitions.
 
+## Operations
+
+See the [Operations Runbook](docs/OPERATIONS_RUNBOOK.md) for environment setup, secrets, webhook configuration, merchant approval, payment/refund operations, payout restrictions, and go-live checks.
+
 ## Build and test
 
 Requirements:
