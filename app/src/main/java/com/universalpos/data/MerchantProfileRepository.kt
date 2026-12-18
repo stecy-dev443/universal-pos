@@ -44,21 +44,35 @@ class MerchantProfileRepository(
         contactName: String,
         phoneNumber: String
     ) {
-        client.postgrest["merchant_profiles"].update({
-            this["business_name"] = businessName.trim()
-            this["contact_name"] = contactName.trim()
-            this["phone_number"] = phoneNumber
-        }) {
-            filter { eq("user_id", userId) }
+        try {
+            client.postgrest["merchant_profiles"].update({
+                this["business_name"] = businessName.trim()
+                this["contact_name"] = contactName.trim()
+                this["phone_number"] = phoneNumber
+            }) {
+                filter { eq("user_id", userId) }
+            }
+        } catch (failure: Exception) {
+            throw MerchantOnboardingException(
+                MerchantOnboardingFailure.messageForSaveFailure(failure)
+            )
         }
     }
 
     suspend fun submitForReview() {
-        val response = client.functions("submit-merchant-onboarding")
-        val status = response.status.value
-        if (status !in 200..299) {
+        try {
+            val response = client.functions.invoke("submit-merchant-onboarding")
+            val status = response.status.value
+            if (status !in 200..299) {
+                throw MerchantOnboardingException(
+                    MerchantOnboardingFailure.messageForHttpStatus(status)
+                )
+            }
+        } catch (failure: MerchantOnboardingException) {
+            throw failure
+        } catch (failure: Exception) {
             throw MerchantOnboardingException(
-                MerchantOnboardingFailure.messageForHttpStatus(status)
+                MerchantOnboardingFailure.messageForSubmitFailure(failure)
             )
         }
     }
