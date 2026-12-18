@@ -19,9 +19,9 @@
 - [x] Inspect the README, Android entry screen, manifest, Gradle configuration, and Supabase migrations; confirm no wrapper, CI workflow, or test sources existed at baseline.
 - [x] Add Android CI using the committed Gradle 9.3.1 wrapper, AGP 9.1.1, Kotlin 2.4.21, and Android API 37. The wrapper JAR and distribution checksums are verified in CI.
 - [x] Add the official Gradle 9.3.1 wrapper scripts/JAR, executable Unix script, and pinned distribution SHA-256. CI verifies the official wrapper JAR checksum and `./gradlew --version`.
-- [x] Complete wrapper-based unit tests, debug APK assembly, and artifact upload. The latest merchant-auth CI run passed all steps and uploaded `universal-pos-debug-apk`.
+- [x] Complete wrapper-based unit tests, debug APK assembly, and artifact upload. Android Build and Test run #32 passed all steps and uploaded `universal-pos-debug-apk` (14.5 MB; artifact expires 2026-12-25).
 - [x] Add focused JVM unit tests for KES minor-unit parsing, payment-request validation, and Kenyan merchant-signup validation.
-- **Acceptance:** CI build and tests pass from a fresh checkout; no secrets are committed. **Met:** wrapper checksum, wrapper launch, unit tests, APK assembly, and artifact upload all passed with the current Android toolchain.
+- **Acceptance:** CI build and tests pass from a fresh checkout; no secrets are committed. **Met:** wrapper checksum, wrapper launch, unit tests, APK assembly, and artifact upload passed on commit `978b20f` in Actions run #32.
 
 ### P1 — Complete the merchant app foundation
 - [x] Move the merchant screen into `ui/PosHome.kt` and keep domain validation in `domain/PaymentRequestValidator.kt`.
@@ -94,3 +94,5 @@
 - 2026-12-18: Added server-side Paystack checkout initialization, provider verification, signed webhook handling, browser return page, Android payment repository, checkout/verification states, and Android payment deep-link routing. Confirmed five Supabase Edge Functions are ACTIVE. Latest Android CI run #29 exposed one nullable-reference compile error; fixed in commit `978b20f`. Re-run CI before marking P0 acceptance complete. No real Paystack transaction or provider-secret validation has been performed.
 
 - 2026-12-18: Queried the live Supabase schema and found `transaction_events` has no `event_source` column. Removed that unsupported field from all three payment audit writers and redeployed initialize v2, verify v3, and webhook v2 successfully. Android CI run #32 passed JUnit tests and was assembling the debug APK at the latest check; final workflow completion is still pending.
+
+- 2026-12-18: Android Build and Test run #32 completed successfully: wrapper validation, all unit tests, debug APK assembly, and artifact upload passed. The APK artifact is available from Actions run 50248057478 until 2026-12-25. This validates compilation/tests only; physical-device and live-provider testing remain outstanding.
