@@ -75,8 +75,8 @@ On Windows, use `gradlew.bat`.
 ## Not yet enabled
 
 - Live payment acceptance (Paystack credentials, business KYB, and sandbox-to-production verification are not confirmed)
-- Live M-Pesa / Airtel Money collections or merchant disbursements
-- Automated payout initiation and reconciliation (recipient registration is implemented; transfers remain disabled pending KYB/transfer eligibility and sandbox verification)
+- Direct Daraja M-Pesa STK Push, live M-Pesa / Airtel Money collections, or merchant disbursements
+- Card-present/NFC/SoftPOS acceptance and automated payout initiation/reconciliation (recipient registration is implemented; transfers remain disabled pending KYB/transfer eligibility and sandbox verification)
 - Automatic settlement or merchant disbursements
 - Full KYC document collection and an admin approval console
 - Customer self-service purchase history
