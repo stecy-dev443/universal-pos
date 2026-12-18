@@ -81,14 +81,11 @@ fun AuthScreen(
     fun completeSignIn(includeLocation: Boolean) {
         scope.launch {
             isLoading = true
-            val location = if (includeLocation) {
-                ApproximateLocationProvider.read(context)
-            } else null
             when (val result = authRepository.signIn(
                 email = email,
                 password = password,
                 locationConsent = includeLocation,
-                location = location
+                locationProvider = { ApproximateLocationProvider.read(context) }
             )) {
                 AuthResult.Authenticated -> Unit
                 AuthResult.EmailConfirmationRequired ->
