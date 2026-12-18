@@ -13,6 +13,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -97,6 +98,7 @@ private fun MerchantGate(
     val transactionRepository = remember(userId) { TransactionRepository(SupabaseClientProvider.client) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var inAppCardCheckoutUrl by remember { mutableStateOf<String?>(null) }
 
     fun refreshProfile() {
         scope.launch {
@@ -287,17 +289,7 @@ private fun MerchantGate(
                         paymentMethod = "card"
                     )
                     refreshTransactions()
-                    try {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(checkout.authorizationUrl))
-                        )
-                    } catch (_: ActivityNotFoundException) {
-                        paymentState = PaymentUiState.Failed(
-                            message = "Card checkout was created, but no browser is available. Use the reference to check payment status.",
-                            reference = createdReference,
-                            canRetryVerification = true
-                        )
-                    }
+                    inAppCardCheckoutUrl = checkout.authorizationUrl
                 }
             } catch (error: Exception) {
                 val message = error.message.orEmpty().lowercase()
@@ -338,6 +330,7 @@ private fun MerchantGate(
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     when {
         isLoading -> {
             Column(
@@ -403,5 +396,15 @@ private fun MerchantGate(
                 onSignOut = onSignOut
             )
         }
+    }
+    inAppCardCheckoutUrl?.let { checkoutUrl ->
+        InAppCardCheckout(
+            checkoutUrl = checkoutUrl,
+            onClose = { inAppCardCheckoutUrl = null },
+            onPaymentReturn = { reference ->
+                inAppCardCheckoutUrl = null
+                checkPayment(reference)
+            }
+        )
     }
 }
