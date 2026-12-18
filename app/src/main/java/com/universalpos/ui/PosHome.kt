@@ -1,5 +1,6 @@
 package com.universalpos.ui
 
+import com.universalpos.data.PaymentTransaction
 import com.universalpos.domain.PaymentRequestValidator
 import com.universalpos.domain.ValidationError
 import com.universalpos.domain.ValidationResult
@@ -57,7 +58,12 @@ fun PosHome(
     paymentState: PaymentUiState = PaymentUiState.Idle,
     onCollectPayment: (String, Long, String) -> Unit = { _, _, _ -> },
     onCheckPaymentStatus: (String) -> Unit = {},
-    onDismissPaymentState: () -> Unit = {}
+    onDismissPaymentState: () -> Unit = {},
+    transactions: List<PaymentTransaction> = emptyList(),
+    transactionsLoading: Boolean = false,
+    transactionsError: String? = null,
+    onRefreshTransactions: () -> Unit = {},
+    onShareReceipt: (PaymentTransaction) -> Unit = {}
 ) {
     var item by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
@@ -199,6 +205,14 @@ fun PosHome(
                 state = paymentState,
                 onCheckPaymentStatus = onCheckPaymentStatus,
                 onDismiss = onDismissPaymentState
+            )
+
+            TransactionHistorySection(
+                transactions = transactions,
+                isLoading = transactionsLoading,
+                errorMessage = transactionsError,
+                onRefresh = onRefreshTransactions,
+                onShareReceipt = onShareReceipt
             )
 
             Text(
