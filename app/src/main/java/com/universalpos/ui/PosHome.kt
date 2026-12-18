@@ -23,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,7 +48,7 @@ private val Green = Color(0xFF176B5B)
 private val PaleGreen = Color(0xFFE3F0EA)
 
 @Composable
-fun PosHome() {
+fun PosHome(onSignOut: () -> Unit = {}) {
     var item by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -72,11 +73,19 @@ fun PosHome() {
                     Text("UNIVERSAL POS", color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text("Good business starts here.", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = PaleGreen),
-                    shape = RoundedCornerShape(50)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text("KENYA  ·  KES", modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = PaleGreen),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text("KENYA  ·  KES", modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    TextButton(onClick = onSignOut) {
+                        Text("Sign out", color = Green, fontSize = 11.sp)
+                    }
                 }
             }
 
