@@ -6,6 +6,9 @@ import android.content.pm.PackageManager
 import android.location.LocationManager
 import androidx.core.content.ContextCompat
 
+internal fun roundApproximateCoordinate(value: Double): Double =
+    kotlin.math.round(value * 100.0) / 100.0
+
 object ApproximateLocationProvider {
     private const val MAX_LOCATION_AGE_MS = 10 * 60 * 1000L
 
@@ -30,8 +33,8 @@ object ApproximateLocationProvider {
 
         // Round to two decimal places (roughly kilometre-scale) before persistence.
         return ApproximateLoginLocation(
-            latitude = kotlin.math.round(location.latitude * 100.0) / 100.0,
-            longitude = kotlin.math.round(location.longitude * 100.0) / 100.0,
+            latitude = roundApproximateCoordinate(location.latitude),
+            longitude = roundApproximateCoordinate(location.longitude),
             accuracyMeters = location.accuracy.takeIf { location.hasAccuracy() }
         )
     }
