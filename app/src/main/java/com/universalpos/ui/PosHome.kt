@@ -40,6 +40,12 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
+private val Ink = Color(0xFF182A2A)
+private val Muted = Color(0xFF687777)
+private val Canvas = Color(0xFFF4F7F5)
+private val Green = Color(0xFF176B5B)
+private val PaleGreen = Color(0xFFE3F0EA)
+
 @Composable
 fun PosHome() {
     var item by remember { mutableStateOf("") }
