@@ -1,6 +1,6 @@
 # Universal POS
 
-A Kenya-first mobile point-of-sale platform. The initial product focuses on a simple merchant payment request, secure provider-hosted payment collection, transaction records, receipts, and merchant payouts.
+A Kenya-first Android point-of-sale platform. The first release focuses on merchant access, a controlled merchant onboarding/approval flow, secure provider-hosted payment collection, transaction records, receipts, and merchant payouts.
 
 ## Product principles
 
@@ -11,12 +11,21 @@ A Kenya-first mobile point-of-sale platform. The initial product focuses on a si
 - Keep provider credentials on the server. Never ship secret/service-role keys in the Android app.
 - Clearly label sandbox/test transactions; never represent a mock payment as real money.
 
+## Current implementation
+
+- Native Android app built with Kotlin, Jetpack Compose, and Material 3.
+- Supabase Kotlin SDK 3.9.0 with email/password Auth, PKCE, persisted sessions, and the `universalpos://auth-callback` deep link.
+- Merchant registration validates business/contact details and normalizes Kenyan mobile numbers to E.164.
+- Merchant profile access is gated by server-controlled status: `incomplete`, `pending_review`, `approved`, or `suspended`.
+- Merchants can update their own profile details. The deployed `submit-merchant-onboarding` Edge Function verifies the authenticated user and performs the one-way `incomplete` → `pending_review` transition using a server-only secret key.
+- Android CI runs wrapper verification, JVM unit tests, debug APK assembly, and artifact upload.
+
 ## Initial architecture
 
-- Android merchant application (native Kotlin; implementation to follow).
+- Android merchant application.
 - Supabase Auth and PostgreSQL for merchant identity and transaction records.
-- Server-side payment and payout adapters (provider selection pending due diligence and written confirmation of supported keyed-card / SoftPOS flows and Kenya payout rails).
-- M-Pesa, Airtel Money, bank payout destinations are modeled independently from the customer's payment method.
+- Server-side payment and payout adapters. Paystack is the primary integration candidate, subject to merchant KYB, sandbox credentials, and confirmation of the required Kenya payment/payout rails.
+- M-Pesa, Airtel Money, and bank payout destinations are modeled independently from the customer's payment method.
 
 ## Database foundation
 
@@ -28,18 +37,39 @@ Tables:
 - `payment_transactions`
 - `transaction_events`
 
-All exposed tables have Row Level Security enabled. Merchants can read only their own records. Transaction status changes are intentionally not writable by merchant clients; trusted server-side payment integration will own lifecycle updates.
+All exposed tables have Row Level Security enabled. Merchants can read only their own records. Transaction status changes and merchant approval status are not writable by merchant clients; trusted server-side code owns those transitions.
 
-## Local development
+## Build and test
 
-Android Studio and the Android SDK are required for the native app. Supabase project configuration will be supplied through local, uncommitted configuration; do not commit secrets.
+Requirements:
+- JDK 17
+- Android SDK Platform 37.0
+- Android Build Tools 36.0.0
+- Android Studio (recommended)
+
+Run from the repository root:
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+```
+
+On Windows, use `gradlew.bat`.
+
+## Supabase setup
+
+- The Android app contains only the project's **publishable** Supabase key. It is expected to be public and relies on RLS for access control.
+- Never add a Supabase secret key or Paystack secret key to the Android app or source-controlled client configuration.
+- In Supabase Dashboard → Authentication → URL Configuration, add `universalpos://auth-callback` to the allowed redirect URLs. This is required for email-confirmation links to return to the Android app.
+- The `submit-merchant-onboarding` Edge Function is deployed with gateway JWT verification disabled because the new publishable/secret API keys are not JWTs. It uses the Supabase server middleware to validate the user's session before any privileged update.
 
 ## Not yet enabled
 
 - Live card processing or card-present SoftPOS
 - Live M-Pesa / Airtel Money collections or payouts
 - Automatic settlement or merchant disbursements
-- Production merchant onboarding / KYC
+- Full KYC document collection and an admin approval console
+- Customer self-service purchase history
 - Production release
 
-These require provider approval, secure SDK integration, sandbox testing, compliance review, and end-to-end verification.
+These require provider approval, secure SDK integration, sandbox testing, compliance review, and end-to-end verification. The current debug APK is for development/device review only, not live payment acceptance.
