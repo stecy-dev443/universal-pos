@@ -167,7 +167,6 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
     event_message: "Paystack hosted checkout initialized.",
     metadata: {
       reference,
-      customer_email: customerEmail,
       checkout_type: "hosted",
     },
   });
