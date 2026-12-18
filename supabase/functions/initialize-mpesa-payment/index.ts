@@ -102,7 +102,7 @@ const handler = withSupabase({ auth: "user" }, async (request, context) => {
     const timestamp = now.toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
     const password = btoa(shortcode + passkey + timestamp);
     const amountKes = amountMinor / 100;
-    const callbackUrl = supabaseUrl.replace(/\\/$/, "") + "/functions/v1/mpesa-stk-callback";
+    const callbackUrl = supabaseUrl.replace(/\/$/, "") + "/functions/v1/mpesa-stk-callback";
     const transactionType = Deno.env.get("DARAJA_TRANSACTION_TYPE") || "CustomerPayBillOnline";
 
     const response = await fetch(baseUrl + "/mpesa/stkpush/v1/processrequest", {
