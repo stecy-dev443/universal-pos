@@ -1,0 +1,4 @@
+project_id = "xpixrdmarckbnnxxjvba"
+
+[functions.submit-merchant-onboarding]
+verify_jwt = false
