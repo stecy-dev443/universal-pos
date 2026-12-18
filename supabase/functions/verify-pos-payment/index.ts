@@ -40,7 +40,7 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
   if (transactionError) return json({ error: "Unable to load the payment record." }, 500);
   if (!transaction) return json({ error: "Payment record not found." }, 404);
 
-  if (["authorized", "settled", "refunded", "failed", "cancelled"].includes(transaction.status)) {
+  if (["authorized", "settled", "refunded"].includes(transaction.status)) {
     return json({
       status: transaction.status,
       reference,
@@ -114,7 +114,7 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
     .from("payment_transactions")
     .update(updateFields)
     .eq("id", transaction.id)
-    .in("status", ["created", "requires_action", "processing"])
+    .in("status", ["created", "requires_action", "processing", "failed", "cancelled"])
     .select("status")
     .maybeSingle();
 
