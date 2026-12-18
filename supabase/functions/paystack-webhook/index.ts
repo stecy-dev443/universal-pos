@@ -204,6 +204,7 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
           authorized_at: data.paid_at ?? new Date().toISOString(),
           card_brand: data.authorization?.brand ?? null,
           card_last4: data.authorization?.last4 ?? null,
+          provider_channel: data.channel ?? null,
           failure_code: null,
           failure_message: null,
           updated_at: new Date().toISOString(),
