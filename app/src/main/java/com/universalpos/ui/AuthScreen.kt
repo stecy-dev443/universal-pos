@@ -5,10 +5,10 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
 
 import com.universalpos.data.AuthRepository
 import com.universalpos.data.ApproximateLocationProvider
-import com.universalpos.data.LoginActivityRepository
 import com.universalpos.data.AuthResult
 import com.universalpos.domain.MerchantSignupError
 import com.universalpos.domain.MerchantSignupInput
@@ -77,23 +77,20 @@ fun AuthScreen(
     var shareLoginLocation by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val loginActivityRepository = remember { LoginActivityRepository() }
 
     fun completeSignIn(includeLocation: Boolean) {
         scope.launch {
             isLoading = true
-            when (val result = authRepository.signIn(email, password)) {
-                AuthResult.Authenticated -> {
-                    // Location recording is best-effort and must never block a valid sign-in.
-                    try {
-                        val location = if (includeLocation) {
-                            ApproximateLocationProvider.read(context)
-                        } else null
-                        loginActivityRepository.recordSuccessfulLogin(location, includeLocation)
-                    } catch (_: Exception) {
-                        // Authentication has succeeded; silently preserve access if audit logging is unavailable.
-                    }
-                }
+            val location = if (includeLocation) {
+                ApproximateLocationProvider.read(context)
+            } else null
+            when (val result = authRepository.signIn(
+                email = email,
+                password = password,
+                locationConsent = includeLocation,
+                location = location
+            )) {
+                AuthResult.Authenticated -> Unit
                 AuthResult.EmailConfirmationRequired ->
                     successMessage = "Check your email to confirm your account."
                 is AuthResult.Failed -> errorMessage = result.message
