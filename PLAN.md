@@ -32,7 +32,7 @@
 - **Acceptance:** merchant can create a valid payment request through the app's testable application flow; invalid input is blocked with clear feedback.
 
 ### P2 — Establish secure identity and backend integration
-- [ ] Verify Supabase project availability and apply migrations in a controlled environment.
+- [ ] Verify/create the dedicated Universal POS Supabase project and apply migrations in a controlled environment. (Blocked: no matching project exists in the connected account; project creation requires the owner's organization choice.)
 - [ ] Implement merchant sign-in/session handling and profile onboarding.
 - [ ] Connect app data access using public client credentials only; keep service-role/provider secrets server-side.
 - [ ] Test RLS isolation and ensure merchants cannot alter payment lifecycle or provider verification fields.
@@ -60,13 +60,14 @@
 ## Risks and blockers
 
 - Payment provider is not selected or verified; live processing cannot be implemented safely until provider capabilities and approval requirements are confirmed.
-- Supabase project credentials/environment and migration application status are not verified by this repository audit.
+- No Universal POS Supabase project is present in the connected Primary Supabase account's project list (only AURUM AI and PROJECT NEXUS are listed). Creating a new project requires the owner to choose an organization; no POS database has been created or modified.
 - Android SDK/build execution has not yet been verified in this session. The first Actions run failed before Gradle compilation because setup-android v3 attempted to install Google's retired `tools` SDK package. The workflow now uses setup-android v4. GitHub has not reported a run for the newer commit or PR #2; the container cannot resolve github.com and has no Gradle installation, so full Android build verification remains blocked.
 - Card-present SoftPOS requires specific acquirer/provider approval and certified SDK/hardware; it must not be implied by a generic card checkout screen.
 
 ## Change log
 
 - 2026-12-18: Created this plan after inspecting the repository README, Android activity/build configuration, and both initial Supabase migrations. No implementation status is assumed without test evidence.
+- 2026-12-18: Verified the connected Supabase account's project list. No Universal POS project exists there; no database changes were made. Project creation is blocked pending the owner's organization choice.
 - 2026-12-18: Moved the merchant Compose screen into `ui/PosHome.kt`; `MainActivity` now only configures the app theme and hosts the screen.
 - 2026-12-18: Integrated the domain validator into the merchant payment-review screen. Valid input is formatted from integer minor units; invalid item/amount input is rejected. The UI explicitly states that no request is sent or charged because processing is not connected.
 - 2026-12-18: Added a pure Kotlin payment-request validator, JUnit cases, and an Android CI workflow. Standalone Kotlin smoke test passed 20 cases (4 valid amount inputs, 12 invalid amount inputs, 4 request validation cases). The first GitHub Actions run failed in Android SDK setup because the v3 action attempted to install the retired `tools` package before Gradle ran. Updated the workflow to setup-android v4 and opened PR #2 to exercise the corrected workflow. No run is reported for the latest push or PR; full Android build and JUnit execution remain unverified.
