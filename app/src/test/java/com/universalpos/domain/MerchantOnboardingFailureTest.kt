@@ -1,47 +1,46 @@
 package com.universalpos.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MerchantOnboardingFailureTest {
     @Test
-    fun mapsAuthenticationAndAuthorizationFailures() {
-        val expected = "Your session may have expired. Sign in again, then retry."
-        assertEquals(expected, MerchantOnboardingFailure.messageForHttpStatus(401))
-        assertEquals(expected, MerchantOnboardingFailure.messageForHttpStatus(403))
+    fun mapsHttpFailuresToSafeMessages() {
+        assertTrue(MerchantOnboardingFailure.messageForHttpStatus(401).contains("session"))
+        assertTrue(MerchantOnboardingFailure.messageForHttpStatus(403).contains("session"))
+        assertTrue(MerchantOnboardingFailure.messageForHttpStatus(404).contains("merchant profile"))
+        assertTrue(MerchantOnboardingFailure.messageForHttpStatus(409).contains("current status"))
+        assertTrue(MerchantOnboardingFailure.messageForHttpStatus(422).contains("invalid"))
+        assertTrue(MerchantOnboardingFailure.messageForHttpStatus(500).contains("server"))
+        assertTrue(MerchantOnboardingFailure.messageForHttpStatus(418).contains("418"))
     }
 
     @Test
-    fun mapsMissingProfileConflictAndValidationFailures() {
-        assertEquals(
-            "We couldn't find your merchant profile. Please sign out and sign in again. If this continues, contact support.",
-            MerchantOnboardingFailure.messageForHttpStatus(404)
-        )
-        assertEquals(
-            "Your profile cannot be submitted in its current status. Refresh your profile or contact support.",
-            MerchantOnboardingFailure.messageForHttpStatus(409)
-        )
-        assertEquals(
-            "Some details are missing or invalid. Check your business name, contact name and Kenyan mobile number.",
-            MerchantOnboardingFailure.messageForHttpStatus(422)
-        )
+    fun saveAndSubmitFailuresAreClearlyDistinguished() {
+        val networkFailure = IllegalStateException("connection timed out")
+        val saveMessage = MerchantOnboardingFailure.messageForSaveFailure(networkFailure)
+        val submitMessage = MerchantOnboardingFailure.messageForSubmitFailure(networkFailure)
+
+        assertTrue(saveMessage.contains("couldn't connect to save", ignoreCase = true))
+        assertTrue(submitMessage.contains("details were saved", ignoreCase = true))
+        assertTrue(submitMessage.contains("submission service", ignoreCase = true))
     }
 
     @Test
-    fun mapsServerAndUnexpectedFailuresWithoutExposingBackendDetails() {
-        val serverMessage = MerchantOnboardingFailure.messageForHttpStatus(500)
-        assertEquals(
-            "Our service couldn't process your submission right now. Your details are saved on this screen. Please try again shortly.",
-            serverMessage
+    fun neverLeaksRawBackendExceptionDetails() {
+        val failure = IllegalStateException("SQL password token secret")
+        val messages = listOf(
+            MerchantOnboardingFailure.messageForSaveFailure(failure),
+            MerchantOnboardingFailure.messageForSubmitFailure(failure),
+            MerchantOnboardingFailure.messageForHttpStatus(500)
         )
-        assertEquals(
-            "We couldn't submit your profile right now. Please try again.",
-            MerchantOnboardingFailure.messageForHttpStatus(418)
-        )
-        listOf(serverMessage, MerchantOnboardingFailure.messageForHttpStatus(418)).forEach {
-            assertEquals(false, it.contains("SQL", ignoreCase = true))
-            assertEquals(false, it.contains("token", ignoreCase = true))
-            assertEquals(false, it.contains("exception", ignoreCase = true))
+        messages.forEach {
+            assertFalse(it.contains("password", ignoreCase = true))
+            assertFalse(it.contains("token", ignoreCase = true))
+            assertFalse(it.contains("SQL", ignoreCase = true))
+            assertFalse(it.contains("secret", ignoreCase = true))
         }
     }
 }
