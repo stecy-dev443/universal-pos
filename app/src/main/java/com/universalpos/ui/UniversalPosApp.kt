@@ -48,6 +48,8 @@ fun UniversalPosApp() {
                     message = "We couldn't identify your merchant account. Sign out and sign in again.",
                     onSignOut = { scope.launch { authRepository.signOut() } }
                 )
+            } else if (status.session.user?.email?.equals("delmartin9690@gmail.com", ignoreCase = true) == true) {
+                AdminHome(onSignOut = { scope.launch { authRepository.signOut() } })
             } else {
                 MerchantGate(
                     userId = userId,
