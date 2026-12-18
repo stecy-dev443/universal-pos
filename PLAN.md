@@ -25,7 +25,7 @@
 
 ### P1 — Complete the merchant app foundation
 - [ ] Separate UI, domain validation, and data access from the single activity.
-- [ ] Implement robust KES amount entry (minor-unit integer storage; reject zero, negatives, malformed values, and overflow).
+- [x] Implement robust KES amount entry through the tested validator (minor-unit integer storage; reject zero, negatives, malformed values, excess decimals, and overflow).
 - [ ] Add clear payment-method selection only for methods supported by the selected provider.
 - [ ] Add loading, retry, offline, and error states; do not fabricate transaction success.
 - **Acceptance:** merchant can create a valid payment request through the app's testable application flow; invalid input is blocked with clear feedback.
@@ -66,4 +66,5 @@
 ## Change log
 
 - 2026-12-18: Created this plan after inspecting the repository README, Android activity/build configuration, and both initial Supabase migrations. No implementation status is assumed without test evidence.
+- 2026-12-18: Integrated the domain validator into the merchant payment-review screen. Valid input is formatted from integer minor units; invalid item/amount input is rejected. The UI explicitly states that no request is sent or charged because processing is not connected.
 - 2026-12-18: Added a pure Kotlin payment-request validator, JUnit cases, and an Android CI workflow. Standalone Kotlin smoke test passed 20 cases (4 valid amount inputs, 12 invalid amount inputs, 4 request validation cases). The first GitHub Actions run failed in Android SDK setup because the v3 action attempted to install the retired `tools` package before Gradle ran. Updated the workflow to setup-android v4 and opened PR #2 to exercise the corrected workflow. No run is reported for the latest push or PR; full Android build and JUnit execution remain unverified.
