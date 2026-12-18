@@ -83,13 +83,13 @@ const handler = withSupabase({ auth: "user" }, async (request, context) => {
   if (action === "cancel_subscription") {
     const subscriptionId = String(body.subscription_id ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(subscriptionId)) return reply({ error: "Invalid subscription." }, 422);
-    const { data, error } = await context.supabase.from("billing_subscriptions")
+    const { data, error } = await context.supabaseAdmin.from("billing_subscriptions")
       .update({ status: "cancelled", cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq("id", subscriptionId).eq("merchant_id", merchantId)
       .in("status", ["pending_authorization", "active", "paused", "past_due"])
       .select("id").maybeSingle();
     if (error || !data) return reply({ error: "Subscription could not be cancelled." }, 400);
-    await context.supabase.from("billing_events").insert({
+    await context.supabaseAdmin.from("billing_events").insert({
       merchant_id: merchantId, subscription_id: subscriptionId,
       event_type: "merchant_cancelled_subscription", message: "Merchant cancelled this subscription in Universal POS.",
     });
