@@ -177,7 +177,6 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
         transaction_id: transaction.id,
         merchant_id: transaction.merchant_id,
         event_type: "payment_verification_mismatch",
-        event_source: "paystack",
         event_message: "Paystack webhook amount or currency did not match the payment record.",
         metadata: {
           provider_event_key: providerEventKey,
@@ -225,7 +224,6 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
     transaction_id: transaction.id,
     merchant_id: transaction.merchant_id,
     event_type: eventType,
-    event_source: "paystack",
     event_message: eventName === "charge.success"
       ? "Paystack confirmed the payment."
       : "Paystack confirmed the refund.",
