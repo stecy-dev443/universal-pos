@@ -12,15 +12,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
@@ -46,17 +46,30 @@ private val Muted = Color(0xFF687777)
 private val Canvas = Color(0xFFF4F7F5)
 private val Green = Color(0xFF176B5B)
 private val PaleGreen = Color(0xFFE3F0EA)
+private val Amber = Color(0xFF9A5B00)
+private val PaleAmber = Color(0xFFFFF2D8)
+private val Red = Color(0xFFB3261E)
+private val PaleRed = Color(0xFFFCE8E6)
 
 @Composable
-fun PosHome(onSignOut: () -> Unit = {}) {
+fun PosHome(
+    onSignOut: () -> Unit = {},
+    paymentState: PaymentUiState = PaymentUiState.Idle,
+    onCollectPayment: (String, Long, String) -> Unit = { _, _, _ -> },
+    onCheckPaymentStatus: (String) -> Unit = {},
+    onDismissPaymentState: () -> Unit = {}
+) {
     var item by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
+    var customerEmail by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = Canvas
-    ) {
+    val busy = paymentState is PaymentUiState.Initializing ||
+        paymentState is PaymentUiState.Verifying ||
+        paymentState is PaymentUiState.WaitingForCheckout ||
+        paymentState is PaymentUiState.Pending
+
+    Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -81,7 +94,13 @@ fun PosHome(onSignOut: () -> Unit = {}) {
                         colors = CardDefaults.cardColors(containerColor = PaleGreen),
                         shape = RoundedCornerShape(50)
                     ) {
-                        Text("KENYA  ·  KES", modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "KENYA  ·  KES",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            color = Green,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                     TextButton(onClick = onSignOut) {
                         Text("Sign out", color = Green, fontSize = 11.sp)
@@ -89,23 +108,9 @@ fun PosHome(onSignOut: () -> Unit = {}) {
                 }
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Ink)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("TODAY'S COLLECTIONS", color = Color(0xFFB7C9C2), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    Text("KES 0.00", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Text("Your confirmed transactions will appear here.", color = Color(0xFFD3DFDA), fontSize = 12.sp)
-                }
-            }
-
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Request a payment", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("Add what the customer is buying and the amount.", color = Muted, fontSize = 13.sp)
+                Text("Enter the sale details and the customer's email.", color = Muted, fontSize = 13.sp)
             }
 
             Card(
@@ -121,9 +126,10 @@ fun PosHome(onSignOut: () -> Unit = {}) {
                         value = item,
                         onValueChange = { item = it; notice = null },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Item purchased") },
+                        label = { Text("Item or service") },
                         placeholder = { Text("e.g. Blue shirt") },
-                        singleLine = true
+                        singleLine = true,
+                        enabled = !busy
                     )
                     OutlinedTextField(
                         value = amount,
@@ -132,46 +138,75 @@ fun PosHome(onSignOut: () -> Unit = {}) {
                         label = { Text("Amount (KES)") },
                         placeholder = { Text("0.00") },
                         singleLine = true,
+                        enabled = !busy,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         leadingIcon = { Text("KES", color = Muted, fontSize = 12.sp) }
                     )
+                    OutlinedTextField(
+                        value = customerEmail,
+                        onValueChange = { customerEmail = it; notice = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Customer email") },
+                        placeholder = { Text("customer@example.com") },
+                        singleLine = true,
+                        enabled = !busy,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                    )
+
+                    Text(
+                        "The customer completes payment on Paystack's secure checkout. Card details never pass through Universal POS. Available payment methods depend on your Paystack account.",
+                        color = Muted,
+                        fontSize = 11.sp
+                    )
+
                     Button(
                         onClick = {
                             notice = when (val validation = PaymentRequestValidator.validate(item, amount)) {
                                 is ValidationResult.Invalid -> when (validation.error) {
-                                    ValidationError.EMPTY_ITEM -> "Enter the item purchased to continue."
+                                    ValidationError.EMPTY_ITEM -> "Enter the item or service to continue."
                                     ValidationError.ITEM_TOO_LONG -> "Keep the item description to 120 characters or fewer."
                                     ValidationError.INVALID_AMOUNT -> "Enter a valid amount greater than zero, with no more than two decimal places."
                                 }
                                 is ValidationResult.Valid -> {
-                                    val request = validation.request
-                                    "Review ready: ${request.itemDescription} · KES ${formatKes(request.amountMinor)}. Payment processing is not connected; nothing has been sent or charged."
+                                    if (!PaymentRequestValidator.isValidCustomerEmail(customerEmail)) {
+                                        "Enter a valid customer email address."
+                                    } else {
+                                        onCollectPayment(
+                                            validation.request.itemDescription,
+                                            validation.request.amountMinor,
+                                            customerEmail.trim().lowercase()
+                                        )
+                                        null
+                                    }
                                 }
                             }
                         },
+                        enabled = !busy && paymentState !is PaymentUiState.Authorized,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Green)
                     ) {
-                        Text("Review payment request", fontWeight = FontWeight.Bold)
+                        Text("Collect payment securely", fontWeight = FontWeight.Bold)
                     }
+
                     if (notice != null) {
-                        Text(notice!!, color = Muted, fontSize = 12.sp)
+                        Text(notice!!, color = Red, fontSize = 12.sp)
                     }
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Recent activity", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(8.dp))
-                Text("·", color = Muted)
-                Text("No transactions yet", color = Muted, fontSize = 12.sp)
-            }
+            PaymentStatusCard(
+                state = paymentState,
+                onCheckPaymentStatus = onCheckPaymentStatus,
+                onDismiss = onDismissPaymentState
+            )
 
-            Spacer(Modifier.height(4.dp))
             Text(
-                "SECURE BY DESIGN  ·  PAYMENT PROVIDER NOT CONNECTED",
-                modifier = Modifier.fillMaxWidth().background(PaleGreen, RoundedCornerShape(10.dp)).padding(12.dp),
+                "SECURE CHECKOUT  ·  PROVIDER-VERIFIED PAYMENT STATUS",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(PaleGreen, RoundedCornerShape(10.dp))
+                    .padding(12.dp),
                 color = Green,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
@@ -180,6 +215,126 @@ fun PosHome(onSignOut: () -> Unit = {}) {
     }
 }
 
+@Composable
+private fun PaymentStatusCard(
+    state: PaymentUiState,
+    onCheckPaymentStatus: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    when (state) {
+        PaymentUiState.Idle -> Unit
+        PaymentUiState.Initializing,
+        is PaymentUiState.Verifying -> {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(color = Green, strokeWidth = 2.dp)
+                    Text(
+                        if (state is PaymentUiState.Verifying) "Confirming payment with Paystack..." else "Creating secure checkout...",
+                        color = Ink,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+        is PaymentUiState.WaitingForCheckout -> {
+            StatusPanel(
+                title = "Waiting for customer checkout",
+                message = "The secure checkout has opened. Do not hand over the item until Universal POS confirms the payment.",
+                reference = state.reference,
+                receiptReference = state.receiptReference,
+                background = PaleAmber,
+                titleColor = Amber
+            ) {
+                Button(onClick = { onCheckPaymentStatus(state.reference) }, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                    Text("Check payment status")
+                }
+            }
+        }
+        is PaymentUiState.Pending -> {
+            StatusPanel(
+                title = "Payment still processing",
+                message = "The provider has not confirmed a final result. Do not release the goods yet.",
+                reference = state.reference,
+                receiptReference = state.receiptReference,
+                background = PaleAmber,
+                titleColor = Amber
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { onCheckPaymentStatus(state.reference) }, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                        Text("Check again")
+                    }
+                    TextButton(onClick = onDismiss) { Text("Close", color = Green) }
+                }
+            }
+        }
+        is PaymentUiState.Authorized -> {
+            StatusPanel(
+                title = "Payment authorized",
+                message = "${state.itemDescription} · KES ${formatKes(state.amountMinor)} · ${state.paymentMethod ?: "Paystack"}",
+                reference = state.reference,
+                receiptReference = state.receiptReference,
+                background = PaleGreen,
+                titleColor = Green
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("The provider confirmed the payment. Settlement is tracked separately.", color = Muted, fontSize = 11.sp)
+                    Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                        Text("New payment")
+                    }
+                }
+            }
+        }
+        is PaymentUiState.Failed -> {
+            StatusPanel(
+                title = "Payment not confirmed",
+                message = state.message,
+                reference = state.reference,
+                receiptReference = null,
+                background = PaleRed,
+                titleColor = Red
+            ) {
+                Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                    Text("Try another payment")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusPanel(
+    title: String,
+    message: String,
+    reference: String,
+    receiptReference: String?,
+    background: Color,
+    titleColor: Color,
+    actions: @Composable () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = background)
+    ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, color = titleColor, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(message, color = Ink, fontSize = 12.sp)
+            Text("Reference: $reference", color = Muted, fontSize = 10.sp)
+            if (receiptReference != null) {
+                Text("Receipt: $receiptReference", color = Muted, fontSize = 10.sp)
+            }
+            actions()
+        }
+    }
+}
 
 private fun formatKes(amountMinor: Long): String {
     val formatter = NumberFormat.getNumberInstance(Locale("en", "KE")).apply {
