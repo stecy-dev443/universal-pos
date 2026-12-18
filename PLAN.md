@@ -25,10 +25,10 @@
 
 ### P1 — Complete the merchant app foundation
 - [x] Move the merchant screen into `ui/PosHome.kt` and keep domain validation in `domain/PaymentRequestValidator.kt`.
-- [ ] Add a repository/data-access layer after merchant authentication and backend access are ready.
+- [x] Add a payment repository/data-access layer using the authenticated Supabase Functions client; secrets remain server-side.
 - [x] Implement robust KES amount entry using integer minor units; reject zero, negatives, malformed values, excess decimals, and overflow.
 - [ ] Add payment-method selection limited to the approved provider's enabled methods.
-- [ ] Add loading, retry, offline, and error states without ever fabricating transaction success.
+- [x] Add payment initialization, verification, pending, retryable failure, and provider-confirmed success UI states; offline behavior still needs device/network testing.
 - **Acceptance:** merchant can create a valid payment request through the app's testable application flow; invalid input is blocked with clear feedback.
 
 ### P2 — Establish secure identity and backend integration
@@ -50,7 +50,7 @@
 - [x] Research Kenya provider fit. **Paystack is the primary integration candidate.** Official Kenya documentation supports hosted checkout and native app integrations; its Kenya Virtual Terminal supports cards, M-Pesa, Airtel Money, Apple Pay, and PesaLink without dedicated hardware. Kenya transfers support bank and M-Pesa recipients. Transfers require a registered business. The physical Paystack Terminal hardware offering is not currently listed for Kenya.
 - [ ] Verify the platform's Paystack business onboarding, KYB approval, transfer eligibility, and sandbox credentials. Confirm the merchant settlement model before enabling subaccounts or transfers.
 - [x] Add server-side Paystack hosted-checkout initialization, server verification, webhook signature verification (current timestamped and legacy signatures), replay protection, duplicate-event checks, and transaction status updates in Edge Functions. Android checkout/verification screens and payment-return deep link are connected in source. Provider credentials, webhook secret, deployed-function state, and a real sandbox transaction remain unverified; no live-money claim is enabled.
-- [ ] Keep authorization, settlement, refund, and payout statuses distinct.
+- [ ] Keep authorization, settlement, refund, and payout statuses distinct. Authorization is represented separately from settlement; refund handling and end-to-end transition tests remain incomplete.
 - **Acceptance:** sandbox end-to-end tests prove request → provider checkout → verified webhook → transaction state; duplicate/out-of-order webhooks are safe.
 
 ### P4 — Transactions, receipts, and payouts
@@ -70,7 +70,8 @@
 
 - Supabase Kotlin 3.9.0 brings AndroidX Lifecycle 2.11, requiring compileSdk 37 / AGP 9.1.0. The toolchain is now AGP 9.1.1, Gradle 9.3.1, Kotlin 2.4.21, and API 37. The SDK Manager's `android-37.0` package name is handled by a CI symlink; the latest onboarding CI run passed tests, APK assembly, and artifact upload.
 - Supabase migration history is out of sync with the repository. Do not run `supabase db push` until the two unrecorded schema migrations are safely baselined/reconciled.
-- Paystack is the researched primary candidate, but the platform's merchant account, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
+- Paystack is the researched primary candidate. The five Edge Functions are currently ACTIVE in Supabase (initialize, verify, webhook, return, merchant onboarding), but deployed secrets, webhook delivery, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
+- Latest GitHub Actions run #29 failed at Kotlin compilation in `PosHome.kt:299` because a nullable reference was captured in a callback. The source was corrected in commit `978b20f`; a new CI run is required before marking the build green.
 - The auth trigger remains attached to `auth.users`; its function ACL and search path are hardened and security lints are zero. A synthetic auth-user insert test was blocked by the execution safety layer, so trigger execution is not yet end-to-end verified.
 - Five unused-index performance notices are expected while all four tables are empty; do not remove indexes before usage data exists.
 - Card-present SoftPOS requires specific acquirer/provider approval and certified SDK/hardware. V1 must not imply NFC card-reader capability.
@@ -89,3 +90,5 @@
 - 2026-12-18: Researched Paystack's Kenya fit and selected it as the primary integration candidate, subject to business KYB and sandbox credentials. Official docs: https://paystack.com/docs/v2/ke/payments/ ; https://paystack.com/docs/v2/ke/payments/in-person ; https://paystack.com/docs/v2/ke/disbursements/ .
 - 2026-12-18: Confirmed current Paystack webhooks use the separate `Paystack-Signature` signing secret (`whsec_`) with timestamp + raw-body HMAC-SHA512 and a 300-second replay window; `X-Paystack-Signature` is deprecated. Official docs: https://paystack.com/docs/v2/ke/developer-tools/integration/webhooks .
 - 2026-12-18: Added ignore rules for local `.env` files and Supabase Function secrets; verified the rules with `git check-ignore` in a clean temporary repository.
+
+- 2026-12-18: Added server-side Paystack checkout initialization, provider verification, signed webhook handling, browser return page, Android payment repository, checkout/verification states, and Android payment deep-link routing. Confirmed five Supabase Edge Functions are ACTIVE. Latest Android CI run #29 exposed one nullable-reference compile error; fixed in commit `978b20f`. Re-run CI before marking P0 acceptance complete. No real Paystack transaction or provider-secret validation has been performed.
