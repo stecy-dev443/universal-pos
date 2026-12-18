@@ -109,7 +109,7 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
       provider_recipient_ref: recipientCode,
       currency: "KES",
       is_default: !defaultDestination,
-      status: providerPayload?.data?.active === true ? "verified" : "pending",
+      status: "pending",
       updated_at: new Date().toISOString(),
     })
     .select("id, provider, display_name, account_mask, currency, is_default, status, created_at")
