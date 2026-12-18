@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.universalpos"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.universalpos"
