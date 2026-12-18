@@ -116,7 +116,7 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
     .single();
 
   if (saveError || !saved) {
-    const { data: existing } = await context.supabase
+    const { data: existing } = await context.supabaseAdmin
       .from("payout_destinations")
       .select("id, provider, display_name, account_mask, currency, is_default, status, created_at")
       .eq("merchant_id", userId)
