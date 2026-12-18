@@ -209,8 +209,12 @@ private fun MerchantGate(
                         message = "The customer cancelled checkout.",
                         reference = result.reference
                     )
+                    "partially_refunded" -> PaymentUiState.Failed(
+                        message = "The provider reports that this payment was partially refunded.",
+                        reference = result.reference
+                    )
                     "refunded" -> PaymentUiState.Failed(
-                        message = "The provider reports that this payment was refunded.",
+                        message = "The provider reports that this payment was fully refunded.",
                         reference = result.reference
                     )
                     else -> PaymentUiState.Pending(
