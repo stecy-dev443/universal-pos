@@ -12,6 +12,8 @@ import io.ktor.http.HttpHeaders
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 @Serializable
 data class PayoutDestination(
@@ -72,6 +74,13 @@ class PayoutDestinationRepository(
             CreatePayoutDestinationRequest(accountName, phoneNumber),
             headers = jsonHeaders
         )
-        return json.decodeFromString(response.bodyAsText())
+        val body = response.bodyAsText()
+        if (response.status.value !in 200..299) {
+            val providerMessage = runCatching {
+                json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.content
+            }.getOrNull()
+            throw IllegalStateException(providerMessage ?: "Payout destination could not be saved. Try again.")
+        }
+        return json.decodeFromString(body)
     }
 }
