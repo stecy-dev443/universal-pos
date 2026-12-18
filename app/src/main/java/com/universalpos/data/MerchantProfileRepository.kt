@@ -3,6 +3,7 @@ package com.universalpos.data
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.filter.eq
 import io.github.jan.supabase.postgrest.result.decodeSingleOrNull
 import kotlinx.serialization.SerialName
@@ -23,7 +24,17 @@ class MerchantProfileRepository(
     private val client: SupabaseClient = SupabaseClientProvider.client
 ) {
     suspend fun fetchOwnProfile(userId: String): MerchantProfile? =
-        client.postgrest["merchant_profiles"].select {
+        client.postgrest["merchant_profiles"].select(
+            Columns.list(
+                "user_id",
+                "business_name",
+                "contact_name",
+                "phone_number",
+                "country_code",
+                "default_currency",
+                "onboarding_status"
+            )
+        ) {
             filter { eq("user_id", userId) }
         }.decodeSingleOrNull<MerchantProfile>()
 
