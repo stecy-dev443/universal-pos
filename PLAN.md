@@ -19,14 +19,14 @@
 - [x] Inspect the README, Android entry screen, manifest, Gradle configuration, and Supabase migrations; confirm no wrapper, CI workflow, or test sources existed at baseline.
 - [x] Add Android CI using the committed Gradle 9.3.1 wrapper, AGP 9.1.1, Kotlin 2.4.21, and Android API 37. The wrapper JAR and distribution checksums are verified in CI.
 - [x] Add the official Gradle 9.3.1 wrapper scripts/JAR, executable Unix script, and pinned distribution SHA-256. CI verifies the official wrapper JAR checksum and `./gradlew --version`.
-- [x] Complete wrapper-based unit tests, debug APK assembly, and artifact upload. Android Build and Test run #32 passed all steps and uploaded `universal-pos-debug-apk` (14.5 MB; artifact expires 2026-12-25).
+- [x] Complete wrapper-based unit tests, debug APK assembly, and artifact upload. Android Build and Test run #66 passed wrapper validation, all unit tests, debug APK assembly, and artifact upload for the current payment/history/payout code. The `universal-pos-debug-apk` artifact is 14.5 MB and expires 2026-12-25.
 - [x] Add focused JVM unit tests for KES minor-unit parsing, payment-request validation, and Kenyan merchant-signup validation.
-- **Acceptance:** CI build and tests pass from a fresh checkout; no secrets are committed. **Met:** wrapper checksum, wrapper launch, unit tests, APK assembly, and artifact upload passed on commit `978b20f` in Actions run #32.
+- **Acceptance:** CI build and tests pass from a fresh checkout; no secrets are committed. **Met:** wrapper checksum, wrapper launch, unit tests, APK assembly, and artifact upload passed on commit `c9a3ea5` in Actions run #66.
 
 ### P1 — Complete the merchant app foundation
 - [x] Move the merchant screen into `ui/PosHome.kt` and keep domain validation in `domain/PaymentRequestValidator.kt`.
 - [x] Add a payment repository/data-access layer using the authenticated Supabase Functions client; secrets remain server-side.
-- [x] Implement robust KES amount entry using integer minor units; reject zero, negatives, malformed values, excess decimals, and overflow.
+- [x] Implement robust KES amount entry using integer minor units; reject values below KES 1.00, negatives, malformed values, excess decimals, and overflow.
 - [ ] Add payment-method selection limited to the approved provider's enabled methods.
 - [x] Add payment initialization, verification, pending, retryable failure, and provider-confirmed success UI states; offline behavior still needs device/network testing.
 - **Acceptance:** merchant can create a valid payment request through the app's testable application flow; invalid input is blocked with clear feedback.
@@ -42,21 +42,21 @@
 - [ ] Configure the Supabase Auth redirect allowlist for `universalpos://auth-callback` and verify email confirmation end to end.
 - [x] Implement merchant profile read/update through RLS and app routing for `incomplete`, `pending_review`, `approved`, and `suspended` states. Android build and unit tests pass; live authenticated submission is still awaiting a real account test.
 - [x] Deploy `submit-merchant-onboarding` Edge Function. It validates the user through `@supabase/server`, reads through the user-scoped client, and performs only the `incomplete` → `pending_review` transition with the admin client. Gateway JWT verification is disabled for the new API key model; the function middleware validates the user session.
-- [ ] Complete transaction history and receipt data access using the publishable key only; keep Supabase secret and Paystack keys server-side.
+- [x] Complete transaction history and receipt data access using the publishable key only; keep Supabase secret and Paystack keys server-side. Recent transaction reads are merchant-filtered and RLS-protected.
 - [ ] Run cross-merchant RLS isolation tests with two disposable test accounts. The live auth-trigger invocation test also remains outstanding.
 - **Acceptance:** authenticated merchants can access only their own permitted records; security tests pass.
 
 ### P3 — Integrate an approved payment provider
 - [x] Research Kenya provider fit. **Paystack is the primary integration candidate.** Official Kenya documentation supports hosted checkout and native app integrations; its Kenya Virtual Terminal supports cards, M-Pesa, Airtel Money, Apple Pay, and PesaLink without dedicated hardware. Kenya transfers support bank and M-Pesa recipients. Transfers require a registered business. The physical Paystack Terminal hardware offering is not currently listed for Kenya.
 - [ ] Verify the platform's Paystack business onboarding, KYB approval, transfer eligibility, and sandbox credentials. Confirm the merchant settlement model before enabling subaccounts or transfers.
-- [x] Add server-side Paystack hosted-checkout initialization, server verification, webhook signature verification (current timestamped and legacy signatures), replay protection, duplicate-event checks, and transaction status updates in Edge Functions. Android checkout/verification screens and payment-return deep link are connected in source. Provider credentials, webhook secret, deployed-function state, and a real sandbox transaction remain unverified; no live-money claim is enabled.
+- [x] Add server-side Paystack hosted-checkout initialization, server verification, webhook signature verification (current timestamped and legacy signatures), replay protection, duplicate-event checks, amount/currency matching, and transaction status updates. Android checkout/verification screens and payment-return deep link are connected. Provider channels are normalized to the database's supported payment-method values. Six Edge Functions are ACTIVE: initialize v2, verify v5, webhook v4, return v1, merchant onboarding v4, and M-Pesa payout destination v1. Provider credentials, webhook secret, KYB approval, and a real sandbox transaction remain unverified; no live-money claim is enabled.
 - [ ] Keep authorization, settlement, refund, and payout statuses distinct. Authorization is represented separately from settlement; refund handling and end-to-end transition tests remain incomplete.
 - **Acceptance:** sandbox end-to-end tests prove request → provider checkout → verified webhook → transaction state; duplicate/out-of-order webhooks are safe.
 
 ### P4 — Transactions, receipts, and payouts
-- [ ] Show transaction history and accurate status details.
-- [ ] Generate/share receipts from confirmed transaction data.
-- [ ] Add merchant payout destination setup and verification, limited to provider-supported payout rails.
+- [x] Show the 30 most recent merchant-owned transactions with accurate provider lifecycle statuses.
+- [x] Generate/share text receipts only for provider-authorized or settled transactions; receipts distinguish authorization from settlement.
+- [x] Add merchant M-Pesa payout destination setup and saved destination list. The server registers recipients with Paystack and stores only a masked number plus provider token; destination creation is not a payout.
 - [ ] Implement payouts only through an approved provider flow with reconciliation and audit events.
 - **Acceptance:** receipts and payout states match provider-confirmed records; merchants cannot mark transactions or payouts as paid.
 
@@ -70,8 +70,9 @@
 
 - Supabase Kotlin 3.9.0 brings AndroidX Lifecycle 2.11, requiring compileSdk 37 / AGP 9.1.0. The toolchain is now AGP 9.1.1, Gradle 9.3.1, Kotlin 2.4.21, and API 37. The SDK Manager's `android-37.0` package name is handled by a CI symlink; the latest onboarding CI run passed tests, APK assembly, and artifact upload.
 - Supabase migration history is out of sync with the repository. Do not run `supabase db push` until the two unrecorded schema migrations are safely baselined/reconciled.
-- Paystack is the researched primary candidate. The five Edge Functions are ACTIVE in Supabase (initialize v2, verify v3, webhook v2, return v1, merchant onboarding v4). Their secrets, webhook delivery, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
-- Latest GitHub Actions run #29 failed at Kotlin compilation in `PosHome.kt:299` because a nullable reference was captured in a callback. The source was corrected in commit `978b20f`; a new CI run is required before marking the build green.
+- Paystack is the researched primary candidate. Six Edge Functions are ACTIVE in Supabase (initialize v2, verify v5, webhook v4, return v1, merchant onboarding v4, create-payout-destination v1). The Paystack secret/webhook secret, webhook delivery, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
+- GitHub Actions run #66 passed wrapper validation, JUnit tests, debug APK assembly, and artifact upload for commit `c9a3ea5`. The latest APK artifact is available until 2026-12-25.
+- At the latest database check, merchant_profiles, payment_transactions, and transaction_events each contained zero rows. Real merchant authentication, two-merchant RLS isolation, checkout, webhook, receipt sharing, and payout-recipient tests have not been exercised.
 - The auth trigger remains attached to `auth.users`; its function ACL and search path are hardened and security lints are zero. A synthetic auth-user insert test was blocked by the execution safety layer, so trigger execution is not yet end-to-end verified.
 - Five unused-index performance notices are expected while all four tables are empty; do not remove indexes before usage data exists.
 - Card-present SoftPOS requires specific acquirer/provider approval and certified SDK/hardware. V1 must not imply NFC card-reader capability.
@@ -96,3 +97,8 @@
 - 2026-12-18: Queried the live Supabase schema and found `transaction_events` has no `event_source` column. Removed that unsupported field from all three payment audit writers and redeployed initialize v2, verify v3, and webhook v2 successfully. Android CI run #32 passed JUnit tests and was assembling the debug APK at the latest check; final workflow completion is still pending.
 
 - 2026-12-18: Android Build and Test run #32 completed successfully: wrapper validation, all unit tests, debug APK assembly, and artifact upload passed. The APK artifact is available from Actions run 50248057478 until 2026-12-25. This validates compilation/tests only; physical-device and live-provider testing remain outstanding.
+
+- 2026-12-18: Completed the RLS-scoped transaction-history repository, recent transaction UI, and shareable receipts for provider-authorized/settled payments. Added Paystack M-Pesa payout-recipient registration and saved-destination display; actual disbursements remain disabled pending business approval and transfer eligibility.
+- 2026-12-18: Aligned the Android amount validator with the server's KES 1.00 minimum and added regression coverage. Added a migration for `paystack_checkout` so fresh database installs match the live schema; migration history is still unreconciled, so no `db push` was run.
+- 2026-12-18: Fixed payment audit inserts to match the live `transaction_events` schema and normalized Paystack channel values to the database's allowed payment-method enum. Redeployed initialize v2, verify v5, and webhook v4 successfully.
+- 2026-12-18: Android Build and Test run #66 passed wrapper validation, all JVM tests, debug APK assembly, and artifact upload for commit `c9a3ea5`. Artifact: 14.5 MB, expires 2026-12-25. Physical-device, real-auth, and real-provider tests remain outstanding.
