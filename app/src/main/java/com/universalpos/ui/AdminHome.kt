@@ -53,11 +53,10 @@ fun AdminHome(onSignOut: () -> Unit) {
             loading = true
             error = null
             try {
-                if (!repository.isAdmin()) error = "This account is not authorised for administration."
-                else {
-                    merchants = repository.pendingMerchants()
-                    transactions = repository.allTransactions()
-                }
+                // The authenticated admin email is routed here by UniversalPosApp.
+                // Supabase RLS and the admin RPC independently enforce the allowlist.
+                merchants = repository.pendingMerchants()
+                transactions = repository.allTransactions()
             } catch (failure: Exception) {
                 error = failure.message ?: "Unable to load administrator data."
             } finally {
