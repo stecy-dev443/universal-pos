@@ -94,4 +94,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          script: |
+            adb devices -l
+            adb shell getprop sys.boot_completed
+            timeout 20m ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace
