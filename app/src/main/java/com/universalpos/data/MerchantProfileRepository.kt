@@ -1,5 +1,7 @@
 package com.universalpos.data
 
+import com.universalpos.domain.MerchantOnboardingException
+import com.universalpos.domain.MerchantOnboardingFailure
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.postgrest
@@ -53,14 +55,11 @@ class MerchantProfileRepository(
 
     suspend fun submitForReview() {
         val response = client.functions("submit-merchant-onboarding")
-        if (response.status.value !in 200..299) {
-            val message = when (response.status.value) {
-                401 -> "Your session has expired. Sign in again."
-                409 -> "This merchant profile cannot be submitted in its current status."
-                422 -> "Complete your business name, contact name and Kenyan mobile number."
-                else -> "We couldn't submit your profile. Please try again."
-            }
-            throw IllegalStateException(message)
+        val status = response.status.value
+        if (status !in 200..299) {
+            throw MerchantOnboardingException(
+                MerchantOnboardingFailure.messageForHttpStatus(status)
+            )
         }
     }
 }
