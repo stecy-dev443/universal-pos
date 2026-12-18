@@ -49,7 +49,8 @@ fun MerchantOnboardingScreen(
     profile: MerchantProfile,
     repository: MerchantProfileRepository,
     onSubmitted: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onRetry: (() -> Unit)? = null
 ) {
     var businessName by remember(profile.userId) { mutableStateOf(profile.businessName) }
     var contactName by remember(profile.userId) { mutableStateOf(profile.contactName.orEmpty()) }
@@ -189,6 +190,15 @@ fun MerchantStatusScreen(
             Spacer(Modifier.height(8.dp))
             Text(message, color = OnboardingMuted, fontSize = 14.sp)
             Spacer(Modifier.height(20.dp))
+            if (onRetry != null) {
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(containerColor = OnboardingGreen)
+                ) {
+                    Text("Try again")
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             TextButton(onClick = onSignOut) {
                 Text("Sign out", color = OnboardingGreen)
             }
