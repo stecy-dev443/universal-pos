@@ -73,7 +73,8 @@ fun PosHome(
     payoutError: String? = null,
     payoutSuccess: String? = null,
     onRefreshPayoutDestinations: () -> Unit = {},
-    onAddMpesaDestination: (String, String) -> Unit = { _, _ -> }
+    onAddMpesaDestination: (String, String) -> Unit = { _, _ -> },
+    onOpenRecurringCheckout: (String) -> Unit = {}
 ) {
     var item by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
@@ -324,8 +325,7 @@ fun PosHome(
             RecurringBillingScreen(
                 onClose = { showRecurringBilling = false },
                 onOpenCheckout = { url ->
-                    // Checkout is opened by the authenticated parent screen through its existing provider WebView.
-                    RecurringCheckoutEvents.open(url)
+                    onOpenRecurringCheckout(url)
                 }
             )
         }
