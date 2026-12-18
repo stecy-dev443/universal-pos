@@ -17,9 +17,10 @@
 
 ### P0 — Make the project reproducibly buildable and testable
 - [x] Inspect the README, Android entry screen, manifest, Gradle configuration, and Supabase migrations; confirm no wrapper, CI workflow, or test sources existed at baseline.
-- [ ] Add a committed Gradle wrapper and verify the Android CI workflow builds and runs tests on the latest commit. The workflow exists, but the first run failed in Android SDK setup before Gradle ran. The action was updated to setup-android v4. The first compile run then exposed missing palette constants after the UI file split; those constants have been restored, and the next run is pending.
+- [x] Add Android CI using pinned Gradle 8.9 and verify unit tests plus debug APK assembly. GitHub Actions run #26 completed successfully after setup-android v4 and the palette fix.
+- [ ] Add a committed Gradle wrapper for local reproducibility; the CI currently installs the pinned Gradle version directly.
 - [x] Add focused JVM unit tests for KES minor-unit parsing and payment-request validation.
-- **Acceptance:** clean CI build and tests pass from a fresh checkout; no secrets are committed.
+- **Acceptance:** CI build and tests pass from a fresh checkout; no secrets are committed. Local wrapper-based builds remain outstanding.
 
 ### P1 — Complete the merchant app foundation
 - [x] Move the merchant screen into `ui/PosHome.kt` and keep domain validation in `domain/PaymentRequestValidator.kt`.
@@ -62,7 +63,7 @@
 
 ## Risks and blockers
 
-- Android SDK/build execution is not verified. The first GitHub Actions run failed before Gradle compilation because setup-android v3 attempted to install Google's retired `tools` SDK package. The v4 action now installs the SDK successfully. The first compile then caught missing palette constants after the UI split; these have been restored. A new run is pending. The local container has no Gradle installation and cannot resolve github.com.
+- GitHub Actions run #26 passed the Android unit-test task and debug APK assembly. The workflow pins Gradle 8.9 and uses setup-android v4. The repository still lacks a committed Gradle wrapper, so local builds require an installed Gradle 8.9 until that is added.
 - Supabase migration history is out of sync with the repository. Do not run `supabase db push` until the two unrecorded schema migrations are safely baselined/reconciled.
 - Paystack is the researched primary candidate, but the platform's merchant account, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
 - The auth trigger remains attached to `auth.users`; its function ACL and search path are hardened and security lints are zero. A synthetic auth-user insert test was blocked by the execution safety layer, so trigger execution is not yet end-to-end verified.
@@ -72,7 +73,7 @@
 ## Change log
 
 - 2026-12-18: Created the plan after inspecting the repository README, Android app, Gradle configuration, and Supabase migrations.
-- 2026-12-18: Added the KES payment-request validator, five JUnit test cases, and Android CI workflow. Standalone Kotlin smoke test passed 20 checks; all five test methods also compiled and passed in a local Kotlin harness. The first Actions run failed in SDK setup; setup-android v4 fixed that. The next CI run reached Kotlin compilation and found missing palette constants after the UI split. The palette constants were restored; the next run is pending. Full Android build and JUnit execution remain unverified.
+- 2026-12-18: Added the KES payment-request validator, five JUnit test cases, and Android CI workflow. Standalone Kotlin smoke test passed 20 checks; all five test methods also compiled and passed in a local Kotlin harness. The first Actions run failed in SDK setup; setup-android v4 fixed that. The next run found missing palette constants after the UI split; those were restored. GitHub Actions run #26 then passed all unit tests and assembled the debug APK.
 - 2026-12-18: Integrated the validator into the merchant payment-review screen. Valid input is formatted from integer minor units; invalid input is rejected. The UI explicitly states that nothing is sent or charged because processing is not connected.
 - 2026-12-18: Moved the merchant Compose screen into `ui/PosHome.kt`; `MainActivity` now only configures the app theme and hosts the screen. Added vertical scrolling for compact screens.
 - 2026-12-18: Located the existing `Universal.pos` Supabase project under the BinX account. Confirmed it is healthy, has four RLS-enabled public tables, no Edge Functions, and no records. Verified merchant RLS policies and client column grants. Retrieved the active publishable key metadata (no secret key was accessed).
