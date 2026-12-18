@@ -1,6 +1,7 @@
 package com.universalpos.ui
 
 import com.universalpos.data.PaymentTransaction
+import com.universalpos.data.PayoutDestination
 import com.universalpos.domain.PaymentRequestValidator
 import com.universalpos.domain.ValidationError
 import com.universalpos.domain.ValidationResult
@@ -63,7 +64,14 @@ fun PosHome(
     transactionsLoading: Boolean = false,
     transactionsError: String? = null,
     onRefreshTransactions: () -> Unit = {},
-    onShareReceipt: (PaymentTransaction) -> Unit = {}
+    onShareReceipt: (PaymentTransaction) -> Unit = {},
+    payoutDestinations: List<PayoutDestination> = emptyList(),
+    payoutDestinationsLoading: Boolean = false,
+    payoutSaving: Boolean = false,
+    payoutError: String? = null,
+    payoutSuccess: String? = null,
+    onRefreshPayoutDestinations: () -> Unit = {},
+    onAddMpesaDestination: (String, String) -> Unit = { _, _ -> }
 ) {
     var item by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
@@ -213,6 +221,16 @@ fun PosHome(
                 errorMessage = transactionsError,
                 onRefresh = onRefreshTransactions,
                 onShareReceipt = onShareReceipt
+            )
+
+            PayoutDestinationSection(
+                destinations = payoutDestinations,
+                isLoading = payoutDestinationsLoading,
+                isSaving = payoutSaving,
+                errorMessage = payoutError,
+                successMessage = payoutSuccess,
+                onRefresh = onRefreshPayoutDestinations,
+                onAddMpesa = onAddMpesaDestination
             )
 
             Text(
