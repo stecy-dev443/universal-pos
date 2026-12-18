@@ -6,6 +6,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -52,6 +53,8 @@ class MerchantProfileRepository(
             }) {
                 filter { eq("user_id", userId) }
             }
+        } catch (failure: CancellationException) {
+            throw failure
         } catch (failure: Exception) {
             throw MerchantOnboardingException(
                 MerchantOnboardingFailure.messageForSaveFailure(failure)
@@ -68,6 +71,8 @@ class MerchantProfileRepository(
                     MerchantOnboardingFailure.messageForHttpStatus(status)
                 )
             }
+        } catch (failure: CancellationException) {
+            throw failure
         } catch (failure: MerchantOnboardingException) {
             throw failure
         } catch (failure: Exception) {
