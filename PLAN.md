@@ -19,9 +19,9 @@
 - [x] Inspect the README, Android entry screen, manifest, Gradle configuration, and Supabase migrations; confirm no wrapper, CI workflow, or test sources existed at baseline.
 - [x] Add Android CI using pinned Gradle 8.9 and verify unit tests plus debug APK assembly. GitHub Actions run #26 completed successfully after setup-android v4 and the palette fix.
 - [x] Add the official Gradle 8.9 wrapper scripts/JAR, executable Unix script, and pinned distribution SHA-256. CI verified the official wrapper JAR checksum and `./gradlew --version`.
-- [ ] Complete the wrapper-based unit-test and APK-assembly run (currently executing).
+- [x] Complete the wrapper-based unit-test and APK-assembly run. GitHub Actions run #1 passed; the debug APK was uploaded as artifact `universal-pos-debug-apk`.
 - [x] Add focused JVM unit tests for KES minor-unit parsing and payment-request validation.
-- **Acceptance:** CI build and tests pass from a fresh checkout; no secrets are committed. Local wrapper-based builds remain outstanding.
+- **Acceptance:** CI build and tests pass from a fresh checkout; no secrets are committed. **Met:** wrapper checksum, wrapper launch, unit tests, APK assembly, and artifact upload all passed.
 
 ### P1 — Complete the merchant app foundation
 - [x] Move the merchant screen into `ui/PosHome.kt` and keep domain validation in `domain/PaymentRequestValidator.kt`.
@@ -64,7 +64,7 @@
 
 ## Risks and blockers
 
-- GitHub Actions run #26 passed unit tests and debug APK assembly using the Gradle 8.9 distribution installed by the action. The official Gradle 8.9 wrapper is now committed and its JAR checksum plus `./gradlew --version` have passed in the wrapper-based run; the wrapper-based tests and APK assembly are still running.
+- GitHub Actions run #26 passed unit tests and debug APK assembly using the Gradle 8.9 distribution installed by the action. The official Gradle 8.9 wrapper is now committed; wrapper JAR checksum, `./gradlew --version`, wrapper-based unit tests, debug APK assembly, and artifact upload all passed in run #1.
 - Supabase migration history is out of sync with the repository. Do not run `supabase db push` until the two unrecorded schema migrations are safely baselined/reconciled.
 - Paystack is the researched primary candidate, but the platform's merchant account, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
 - The auth trigger remains attached to `auth.users`; its function ACL and search path are hardened and security lints are zero. A synthetic auth-user insert test was blocked by the execution safety layer, so trigger execution is not yet end-to-end verified.
@@ -80,7 +80,7 @@
 - 2026-12-18: Located the existing `Universal.pos` Supabase project under the BinX account. Confirmed it is healthy, has four RLS-enabled public tables, no Edge Functions, and no records. Verified merchant RLS policies and client column grants. Retrieved the active publishable key metadata (no secret key was accessed).
 - 2026-12-18: Added Android INTERNET permission for upcoming HTTPS auth/API calls.
 - 2026-12-18: Hardened `public.handle_new_merchant_profile()` with an empty search path and revoked EXECUTE from PUBLIC, anon, and authenticated. Verified the auth trigger remains present, clients cannot execute the function, and Supabase security advisors return zero security lints. Added the matching migration file to GitHub.
-- 2026-12-18: Added the official Gradle 8.9 wrapper from the Gradle v8.9.0 source tag. The wrapper JAR SHA-256 matches Gradle's published checksum; the distribution URL is pinned with its official SHA-256. CI verified the JAR checksum and successfully ran `./gradlew --version`. An initial double-escaped URL was caught by CI and corrected; wrapper-based tests/build are running again.
+- 2026-12-18: Added the official Gradle 8.9 wrapper from the Gradle v8.9.0 source tag. The wrapper JAR SHA-256 matches Gradle's published checksum; the distribution URL is pinned with its official SHA-256. An initial double-escaped URL was caught by CI and corrected. Wrapper-based tests and APK assembly then passed in GitHub Actions run #1. The 9.47 MB debug APK artifact was downloaded and its ZIP integrity verified; SHA-256: `3a92fc31b44457c5b6ada67e3a422dacee0a7efd5a4a17ba07fe352f5e82337c`.
 - 2026-12-18: Researched Paystack's Kenya fit and selected it as the primary integration candidate, subject to business KYB and sandbox credentials. Official docs: https://paystack.com/docs/v2/ke/payments/ ; https://paystack.com/docs/v2/ke/payments/in-person ; https://paystack.com/docs/v2/ke/disbursements/ .
 - 2026-12-18: Confirmed current Paystack webhooks use the separate `Paystack-Signature` signing secret (`whsec_`) with timestamp + raw-body HMAC-SHA512 and a 300-second replay window; `X-Paystack-Signature` is deprecated. Official docs: https://paystack.com/docs/v2/ke/developer-tools/integration/webhooks .
 - 2026-12-18: Added ignore rules for local `.env` files and Supabase Function secrets; verified the rules with `git check-ignore` in a clean temporary repository.
