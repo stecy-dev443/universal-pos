@@ -195,7 +195,6 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
         .update({
           status: "authorized",
           authorized_at: data.paid_at ?? new Date().toISOString(),
-          payment_method: String(data.channel ?? "paystack_checkout"),
           card_brand: data.authorization?.brand ?? null,
           card_last4: data.authorization?.last4 ?? null,
           failure_code: null,
