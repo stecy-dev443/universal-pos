@@ -20,8 +20,8 @@ A Kenya-first Android point-of-sale platform. The first release focuses on merch
 - Merchants can update their own profile details. The deployed `submit-merchant-onboarding` Edge Function verifies the authenticated user and performs the one-way `incomplete` → `pending_review` transition using a server-only secret key.
 - Paystack hosted-checkout integration creates server-side payment records, verifies provider status, validates signed webhooks, and returns customers to the Android app for status confirmation. No provider secret is stored in the app.
 - Merchant transaction history is filtered by merchant identity and RLS; shareable text receipts are offered only for provider-authorized or settled transactions. Authorization, settlement, and payout status remain distinct.
-- Merchants can register a Kenya M-Pesa payout destination through the server-side Paystack recipient API. Only a masked number and provider recipient token are stored. This does not initiate a payout.
-- Android CI runs wrapper verification, JVM unit tests, debug APK assembly, and artifact upload. A separate Deno workflow type-checks every Supabase Edge Function.
+- Merchants can register a Kenya M-Pesa payout destination through the server-side Paystack recipient API. The recipient remains pending until separately verified; the app sees only a masked number, while the provider recipient token stays server-side. This does not initiate a payout.
+- Android CI runs wrapper verification, JVM unit tests, debug APK assembly, and artifact upload. A dependent Android emulator job runs Compose UI regression tests. A separate Deno workflow type-checks every Supabase Edge Function.
 
 ## Initial architecture
 
@@ -32,7 +32,7 @@ A Kenya-first Android point-of-sale platform. The first release focuses on merch
 
 ## Database foundation
 
-The initial schema is in `supabase/migrations/20261217140000_initial_pos_schema.sql`. Follow-up migrations add the `paystack_checkout` pre-authorization method, provider webhook event source/idempotency, per-merchant payout recipient uniqueness, read-only merchant payout-destination access, and the actual Paystack provider channel. The remote migration history does not yet include the original schema and client-column-hardening migrations. Reconcile that drift before running `supabase db push`.
+The initial schema is in `supabase/migrations/20261217140000_initial_pos_schema.sql`. Follow-up migrations add the `paystack_checkout` pre-authorization method, provider webhook event source/idempotency, per-merchant payout recipient uniqueness, read-only merchant payout-destination access, and the actual Paystack provider channel. The remote migration history contains applied follow-up migrations for payment/webhook contracts, payout-recipient uniqueness, payout-destination column permissions, and provider-channel tracking. It still does not include the original schema and client-column-hardening migrations. Reconcile that drift before running `supabase db push`.
 
 Tables:
 - `merchant_profiles`
@@ -78,4 +78,4 @@ On Windows, use `gradlew.bat`.
 - Customer self-service purchase history
 - Production release
 
-These require provider approval, secure SDK integration, sandbox testing, compliance review, and end-to-end verification. The current debug APK is for development/device review only, not live payment acceptance. The latest Android CI build includes payment, transaction-history, receipt, and payout-destination UI; Deno type-checking passes for all Edge Functions. Real merchant login, physical-device tests, provider secrets, webhook delivery, and sandbox transactions are still outstanding.
+These require provider approval, secure SDK integration, sandbox testing, compliance review, and end-to-end verification. The current debug APK is for development/device review only, not live payment acceptance. The latest Android CI build includes payment, transaction-history, receipt, and payout-destination UI; Deno type-checking passes for all Edge Functions. Compose emulator tests cover payment validation, retryable verification, receipt gating, and payout destination input. Real merchant login, physical-device tests, provider secrets, webhook delivery, and sandbox transactions are still outstanding.
