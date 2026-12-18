@@ -14,12 +14,12 @@ class PaymentRequestValidatorTest {
         assertEquals(100L, PaymentRequestValidator.parseKesToMinorUnits("1"))
         assertEquals(1250L, PaymentRequestValidator.parseKesToMinorUnits("12.5"))
         assertEquals(1255L, PaymentRequestValidator.parseKesToMinorUnits("12.55"))
-        assertEquals(50L, PaymentRequestValidator.parseKesToMinorUnits(" 0.50 "))
+        assertEquals(100L, PaymentRequestValidator.parseKesToMinorUnits(" 1.00 "))
     }
 
     @Test
     fun rejectsInvalidOrUnsafeAmounts() {
-        listOf("", "0", "0.00", "-1", "+1", "1,000", "KES 10", "1.234", "1e3", ".50", "1.", "99999999999999999999")
+        listOf("", "0", "0.00", "0.01", "0.50", "-1", "+1", "1,000", "KES 10", "1.234", "1e3", ".50", "1.", "99999999999999999999")
             .forEach { assertNull("Expected '$it' to be rejected", PaymentRequestValidator.parseKesToMinorUnits(it)) }
     }
 
