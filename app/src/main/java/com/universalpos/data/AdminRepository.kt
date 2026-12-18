@@ -4,6 +4,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.json.JsonPrimitive
 
 class AdminRepository(private val client: SupabaseClient = SupabaseClientProvider.client) {
     suspend fun pendingMerchants(): List<MerchantProfile> =
@@ -27,9 +28,9 @@ class AdminRepository(private val client: SupabaseClient = SupabaseClientProvide
 
     suspend fun reviewMerchant(userId: String, decision: String, reason: String = "") {
         val params = kotlinx.serialization.json.buildJsonObject {
-            put("p_merchant_user_id", userId)
-            put("p_decision", decision)
-            put("p_reason", reason)
+            put("p_merchant_user_id", JsonPrimitive(userId))
+            put("p_decision", JsonPrimitive(decision))
+            put("p_reason", JsonPrimitive(reason))
         }
         client.postgrest.rpc("admin_review_merchant", params)
     }
