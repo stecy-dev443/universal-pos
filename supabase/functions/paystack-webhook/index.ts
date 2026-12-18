@@ -127,7 +127,7 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
   const eventName = String(payload.event ?? "");
   const data = payload.data ?? {};
   const reference = String(
-    data.reference ?? data.transaction?.reference ?? "",
+    data.reference ?? data.transaction?.reference ?? data.transaction_reference ?? "",
   ).trim();
 
   if (!reference) return json({ received: true });
@@ -214,17 +214,59 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
 
       if (updateError) return json({ error: "Unable to update payment status." }, 500);
     }
-  } else if (eventName === "refund.processed") {
-    const { error: refundError } = await context.supabaseAdmin
-      .from("payment_transactions")
-      .update({
-        status: "refunded",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", transaction.id)
-      .in("status", ["authorized", "settled", "processing"]);
+  }
 
-    if (refundError) return json({ error: "Unable to update refund status." }, 500);
+  let refundAmountMinor: number | null = null;
+  let cumulativeRefundAmountMinor: number | null = null;
+  let refundStatus: "refunded" | "partially_refunded" | null = null;
+
+  if (eventName === "refund.processed") {
+    const rawRefundAmount = data.amount ?? data.deducted_amount;
+    const parsedRefundAmount = Number(rawRefundAmount);
+    if (Number.isSafeInteger(parsedRefundAmount) && parsedRefundAmount > 0) {
+      refundAmountMinor = parsedRefundAmount;
+    }
+
+    const { data: previousRefundEvents, error: previousRefundError } = await context.supabaseAdmin
+      .from("transaction_events")
+      .select("metadata")
+      .eq("transaction_id", transaction.id)
+      .eq("event_type", "payment_refunded");
+
+    if (previousRefundError) return json({ error: "Unable to reconcile previous refunds." }, 500);
+
+    const previousTotal = (previousRefundEvents ?? []).reduce((total: number, event: Record<string, any>) => {
+      const amount = Number(event.metadata?.refund_amount_minor ?? 0);
+      return Number.isSafeInteger(amount) && amount > 0 ? total + amount : total;
+    }, 0);
+
+    if (refundAmountMinor !== null) {
+      cumulativeRefundAmountMinor = previousTotal + refundAmountMinor;
+      refundStatus = cumulativeRefundAmountMinor >= Number(transaction.amount_minor)
+        ? "refunded"
+        : "partially_refunded";
+    } else {
+      // A processed refund is never labelled fully refunded without a verified amount.
+      cumulativeRefundAmountMinor = previousTotal;
+      refundStatus = "partially_refunded";
+    }
+
+    if (transaction.status !== "refunded") {
+      const { error: refundError } = await context.supabaseAdmin
+        .from("payment_transactions")
+        .update({
+          status: refundStatus,
+          failure_code: refundAmountMinor === null ? "refund_amount_reconciliation_required" : null,
+          failure_message: refundAmountMinor === null
+            ? "Paystack processed a refund but its amount was missing; reconcile the refund total."
+            : null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", transaction.id)
+        .in("status", ["authorized", "settled", "processing", "partially_refunded"]);
+
+      if (refundError) return json({ error: "Unable to update refund status." }, 500);
+    }
   }
 
   const { error: eventError } = await context.supabaseAdmin.from("transaction_events").insert({
@@ -233,13 +275,20 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
     event_type: eventType,
     event_message: eventName === "charge.success"
       ? "Paystack confirmed the payment."
-      : "Paystack confirmed the refund.",
+      : refundStatus === "refunded"
+        ? "Paystack confirmed the full refund."
+        : refundAmountMinor === null
+          ? "Paystack confirmed a refund; the total requires reconciliation."
+          : "Paystack confirmed a partial refund.",
     metadata: {
       provider_event_key: providerEventKey,
       reference,
       provider_transaction_id: data.id ?? null,
       provider_status: data.status ?? null,
       amount: data.amount ?? null,
+      refund_amount_minor: refundAmountMinor,
+      cumulative_refund_amount_minor: cumulativeRefundAmountMinor,
+      refund_reconciliation_required: eventName === "refund.processed" && refundAmountMinor === null,
       currency: data.currency ?? null,
       channel: data.channel ?? null,
     },
