@@ -21,7 +21,7 @@ A Kenya-first Android point-of-sale platform. The first release focuses on merch
 - Paystack hosted-checkout integration creates server-side payment records, verifies provider status, validates signed webhooks, and returns customers to the Android app for status confirmation. No provider secret is stored in the app.
 - Merchant transaction history is filtered by merchant identity and RLS; shareable text receipts are offered only for provider-authorized or settled transactions. Authorization, settlement, and payout status remain distinct.
 - Merchants can register a Kenya M-Pesa payout destination through the server-side Paystack recipient API. Only a masked number and provider recipient token are stored. This does not initiate a payout.
-- Android CI runs wrapper verification, JVM unit tests, debug APK assembly, and artifact upload.
+- Android CI runs wrapper verification, JVM unit tests, debug APK assembly, and artifact upload. A separate Deno workflow type-checks every Supabase Edge Function.
 
 ## Initial architecture
 
@@ -32,7 +32,7 @@ A Kenya-first Android point-of-sale platform. The first release focuses on merch
 
 ## Database foundation
 
-The initial schema is in `supabase/migrations/20261217140000_initial_pos_schema.sql`. A follow-up migration permits the `paystack_checkout` pre-authorization method. Reconcile the existing remote migration history before applying pending migrations.
+The initial schema is in `supabase/migrations/20261217140000_initial_pos_schema.sql`. Follow-up migrations add the `paystack_checkout` pre-authorization method, provider webhook event source/idempotency, per-merchant payout recipient uniqueness, read-only merchant payout-destination access, and the actual Paystack provider channel. The remote migration history does not yet include the original schema and client-column-hardening migrations. Reconcile that drift before running `supabase db push`.
 
 Tables:
 - `merchant_profiles`
@@ -64,16 +64,18 @@ On Windows, use `gradlew.bat`.
 - The Android app contains only the project's **publishable** Supabase key. It is expected to be public and relies on RLS for access control.
 - Never add a Supabase secret key or Paystack secret key to the Android app or source-controlled client configuration.
 - In Supabase Dashboard → Authentication → URL Configuration, add `universalpos://auth-callback` to the allowed redirect URLs. This is required for email-confirmation links to return to the Android app.
-- The `submit-merchant-onboarding` Edge Function is deployed with gateway JWT verification disabled because the new publishable/secret API keys are not JWTs. It uses the Supabase server middleware to validate the user's session before any privileged update.
+- The Edge Functions are deployed with gateway JWT verification disabled because the new publishable/secret API keys are not JWTs. Authenticated functions use `@supabase/server` middleware to validate the user's session; the webhook validates Paystack signatures itself.
+- Configure these server-side Edge Function secrets in the Supabase project: `PAYSTACK_SECRET_KEY` and `PAYSTACK_WEBHOOK_SECRET` (plus `PAYSTACK_WEBHOOK_SECRET_PREVIOUS` only during signing-secret rotation). Never put them in Android BuildConfig or GitHub source.
+- Configure the Paystack webhook URL as `https://xpixrdmarckbnnxxjvba.supabase.co/functions/v1/paystack-webhook` in the Paystack Dashboard. Enable the `charge.success` and `refund.processed` events. Test and live webhook signing secrets are separate.
 
 ## Not yet enabled
 
 - Live payment acceptance (Paystack credentials, business KYB, and sandbox-to-production verification are not confirmed)
 - Live M-Pesa / Airtel Money collections or merchant disbursements
-- Automated payout initiation and reconciliation
+- Automated payout initiation and reconciliation (recipient registration is implemented; transfers remain disabled pending KYB/transfer eligibility and sandbox verification)
 - Automatic settlement or merchant disbursements
 - Full KYC document collection and an admin approval console
 - Customer self-service purchase history
 - Production release
 
-These require provider approval, secure SDK integration, sandbox testing, compliance review, and end-to-end verification. The current debug APK is for development/device review only, not live payment acceptance. The latest verified CI build includes the payment, transaction-history, receipt, and payout-destination UI; real merchant login, physical-device tests, and provider transactions are still outstanding.
+These require provider approval, secure SDK integration, sandbox testing, compliance review, and end-to-end verification. The current debug APK is for development/device review only, not live payment acceptance. The latest Android CI build includes payment, transaction-history, receipt, and payout-destination UI; Deno type-checking passes for all Edge Functions. Real merchant login, physical-device tests, provider secrets, webhook delivery, and sandbox transactions are still outstanding.
