@@ -109,13 +109,15 @@ private fun MerchantGate(
         }
         hasError -> MerchantStatusScreen(
             title = "Profile unavailable",
-            message = "We couldn't load your merchant profile. Check your connection and try again.",
-            onSignOut = onSignOut
+            message = "We couldn't load your merchant profile. Check your connection, then retry.",
+            onSignOut = onSignOut,
+            onRetry = { refreshProfile() }
         )
         profile == null -> MerchantStatusScreen(
             title = "Profile not found",
             message = "Your account exists, but its merchant profile could not be found. Contact support before accepting payments.",
-            onSignOut = onSignOut
+            onSignOut = onSignOut,
+            onRetry = { refreshProfile() }
         )
         else -> when (profile!!.onboardingStatus) {
             "incomplete" -> MerchantOnboardingScreen(
