@@ -148,7 +148,7 @@ private fun MerchantGate(
                 payoutSuccess = if (result.alreadyExists) {
                     "This M-Pesa destination is already saved."
                 } else {
-                    "M-Pesa destination registered with Paystack."
+                    "M-Pesa destination registered. It is pending verification and cannot receive payouts yet."
                 }
                 refreshPayoutDestinations()
             } catch (error: Exception) {
