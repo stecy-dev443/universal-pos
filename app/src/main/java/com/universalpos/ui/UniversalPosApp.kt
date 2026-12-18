@@ -169,6 +169,9 @@ private fun MerchantGate(
             appendLine("Item: ${transaction.itemDescription}")
             appendLine("Amount: ${transaction.currency} ${java.text.NumberFormat.getNumberInstance(java.util.Locale("en", "KE")).format(java.math.BigDecimal.valueOf(transaction.amountMinor, 2))}")
             appendLine("Status: ${transaction.status.uppercase(java.util.Locale.ROOT)}")
+            appendLine("Customer: ${transaction.customerName.orEmpty()}")
+            if (!transaction.customerPhone.isNullOrBlank()) appendLine("M-Pesa number: ${transaction.customerPhone}")
+            if (!transaction.transactionLocation.isNullOrBlank()) appendLine("Location: ${transaction.transactionLocation}")
             appendLine("Payment method: ${(transaction.providerChannel ?: transaction.paymentMethod).replace('_', ' ')}")
             appendLine("Date: ${transaction.createdAt}")
             appendLine("Reference: ${transaction.providerReference.orEmpty()}")
@@ -237,43 +240,73 @@ private fun MerchantGate(
         }
     }
 
-    fun startPayment(itemDescription: String, amountMinor: Long, customerEmail: String) {
+    fun startPayment(
+        itemDescription: String,
+        amountMinor: Long,
+        method: String,
+        customerName: String,
+        customerEmail: String,
+        customerPhone: String,
+        transactionLocation: String
+    ) {
         scope.launch {
             paymentState = PaymentUiState.Initializing
             var createdReference: String? = null
             try {
-                val checkout = paymentRepository.initializePayment(
-                    itemDescription = itemDescription,
-                    amountMinor = amountMinor,
-                    customerEmail = customerEmail
-                )
-                createdReference = checkout.reference
-                paymentState = PaymentUiState.WaitingForCheckout(
-                    reference = checkout.reference,
-                    receiptReference = checkout.receiptReference,
-                    itemDescription = itemDescription,
-                    amountMinor = amountMinor
-                )
-                refreshTransactions()
-                try {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse(checkout.authorizationUrl))
+                if (method == "mpesa") {
+                    val checkout = paymentRepository.initializeMpesaPayment(
+                        itemDescription = itemDescription,
+                        amountMinor = amountMinor,
+                        customerName = customerName,
+                        customerPhone = customerPhone,
+                        transactionLocation = transactionLocation
                     )
-                } catch (_: ActivityNotFoundException) {
-                    paymentState = PaymentUiState.Failed(
-                        message = "Checkout was created, but no browser is available to open it. Use the reference to check the payment status.",
-                        reference = createdReference,
-                        canRetryVerification = true
+                    createdReference = checkout.reference
+                    paymentState = PaymentUiState.WaitingForCheckout(
+                        reference = checkout.reference,
+                        receiptReference = checkout.receiptReference,
+                        itemDescription = itemDescription,
+                        amountMinor = amountMinor,
+                        paymentMethod = "mpesa"
                     )
+                    refreshTransactions()
+                } else {
+                    val checkout = paymentRepository.initializePayment(
+                        itemDescription = itemDescription,
+                        amountMinor = amountMinor,
+                        customerEmail = customerEmail,
+                        customerName = customerName,
+                        transactionLocation = transactionLocation
+                    )
+                    createdReference = checkout.reference
+                    paymentState = PaymentUiState.WaitingForCheckout(
+                        reference = checkout.reference,
+                        receiptReference = checkout.receiptReference,
+                        itemDescription = itemDescription,
+                        amountMinor = amountMinor,
+                        paymentMethod = "card"
+                    )
+                    refreshTransactions()
+                    try {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(checkout.authorizationUrl))
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        paymentState = PaymentUiState.Failed(
+                            message = "Card checkout was created, but no browser is available. Use the reference to check payment status.",
+                            reference = createdReference,
+                            canRetryVerification = true
+                        )
+                    }
                 }
             } catch (error: Exception) {
                 val message = error.message.orEmpty().lowercase()
                 val friendlyMessage = when {
-                    "provider is not configured" in message || "503" in message ->
-                        "Paystack credentials are not configured. The administrator must add the provider keys before payments can be accepted."
+                    "not fully configured" in message || "not configured" in message || "503" in message ->
+                        "The selected payment provider is not fully configured. Contact the administrator."
                     "merchant approval" in message || "403" in message ->
                         "Your merchant profile must be approved before collecting payments."
-                    else -> "We couldn't start checkout. Check the payment configuration and try again."
+                    else -> "We couldn't start the payment. Check the details and try again."
                 }
                 paymentState = PaymentUiState.Failed(
                     message = friendlyMessage,
