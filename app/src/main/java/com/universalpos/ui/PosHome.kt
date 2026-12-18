@@ -253,7 +253,7 @@ private fun PaymentStatusCard(
                 background = PaleAmber,
                 titleColor = Amber
             ) {
-                Button(onClick = { onCheckPaymentStatus(state.reference) }, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                Button(onClick = { state.reference?.let(onCheckPaymentStatus) }, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
                     Text("Check payment status")
                 }
             }
