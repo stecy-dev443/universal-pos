@@ -4,6 +4,8 @@ import com.universalpos.data.AuthRepository
 import com.universalpos.data.MerchantProfile
 import com.universalpos.data.MerchantProfileRepository
 import com.universalpos.data.PaymentRepository
+import com.universalpos.data.PaymentTransaction
+import com.universalpos.data.TransactionRepository
 import com.universalpos.data.SupabaseClientProvider
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -78,7 +80,11 @@ private fun MerchantGate(
     var isLoading by remember(userId) { mutableStateOf(true) }
     var hasError by remember(userId) { mutableStateOf(false) }
     var paymentState by remember(userId) { mutableStateOf<PaymentUiState>(PaymentUiState.Idle) }
+    var transactions by remember(userId) { mutableStateOf<List<PaymentTransaction>>(emptyList()) }
+    var transactionsLoading by remember(userId) { mutableStateOf(true) }
+    var transactionsError by remember(userId) { mutableStateOf<String?>(null) }
     val paymentRepository = remember(userId) { PaymentRepository(SupabaseClientProvider.client) }
+    val transactionRepository = remember(userId) { TransactionRepository(SupabaseClientProvider.client) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -93,6 +99,44 @@ private fun MerchantGate(
             } finally {
                 isLoading = false
             }
+        }
+    }
+
+    fun refreshTransactions() {
+        scope.launch {
+            transactionsLoading = true
+            transactionsError = null
+            try {
+                transactions = transactionRepository.fetchRecentTransactions(userId)
+            } catch (_: Exception) {
+                transactionsError = "Check your connection and try again. Your payment records have not been changed."
+            } finally {
+                transactionsLoading = false
+            }
+        }
+    }
+
+    fun shareReceipt(transaction: PaymentTransaction) {
+        val receiptText = buildString {
+            appendLine("UNIVERSAL POS — PAYMENT RECEIPT")
+            appendLine("Receipt: ${transaction.receiptReference}")
+            appendLine("Item: ${transaction.itemDescription}")
+            appendLine("Amount: ${transaction.currency} ${java.text.NumberFormat.getNumberInstance(java.util.Locale(\"en\", \"KE\")).format(java.math.BigDecimal.valueOf(transaction.amountMinor, 2))}")
+            appendLine("Status: ${transaction.status.uppercase(java.util.Locale.ROOT)}")
+            appendLine("Payment method: ${transaction.paymentMethod.replace('_', ' ')}")
+            appendLine("Date: ${transaction.createdAt}")
+            appendLine("Reference: ${transaction.providerReference.orEmpty()}")
+            appendLine("Payment status reflects provider authorization; settlement may occur separately.")
+        }
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Universal POS receipt ${transaction.receiptReference}")
+            putExtra(Intent.EXTRA_TEXT, receiptText)
+        }
+        try {
+            context.startActivity(Intent.createChooser(sendIntent, "Share payment receipt"))
+        } catch (_: ActivityNotFoundException) {
+            transactionsError = "No compatible app is available to share this receipt."
         }
     }
 
@@ -128,6 +172,7 @@ private fun MerchantGate(
                         amountMinor = result.amountMinor
                     )
                 }
+                refreshTransactions()
             } catch (_: Exception) {
                 paymentState = PaymentUiState.Failed(
                     message = "We couldn't verify the payment. Check your connection and try again.",
@@ -155,6 +200,7 @@ private fun MerchantGate(
                     itemDescription = itemDescription,
                     amountMinor = amountMinor
                 )
+                refreshTransactions()
                 try {
                     context.startActivity(
                         Intent(Intent.ACTION_VIEW, Uri.parse(checkout.authorizationUrl))
@@ -182,6 +228,10 @@ private fun MerchantGate(
                 )
             }
         }
+    }
+
+    LaunchedEffect(userId) {
+        refreshTransactions()
     }
 
     LaunchedEffect(userId) {
@@ -240,7 +290,12 @@ private fun MerchantGate(
                 paymentState = paymentState,
                 onCollectPayment = ::startPayment,
                 onCheckPaymentStatus = ::checkPayment,
-                onDismissPaymentState = { paymentState = PaymentUiState.Idle }
+                onDismissPaymentState = { paymentState = PaymentUiState.Idle },
+                transactions = transactions,
+                transactionsLoading = transactionsLoading,
+                transactionsError = transactionsError,
+                onRefreshTransactions = ::refreshTransactions,
+                onShareReceipt = ::shareReceipt
             )
             "suspended" -> MerchantStatusScreen(
                 title = "Merchant account suspended",
