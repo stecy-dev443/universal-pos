@@ -70,7 +70,7 @@
 
 - Supabase Kotlin 3.9.0 brings AndroidX Lifecycle 2.11, requiring compileSdk 37 / AGP 9.1.0. The toolchain is now AGP 9.1.1, Gradle 9.3.1, Kotlin 2.4.21, and API 37. The SDK Manager's `android-37.0` package name is handled by a CI symlink; the latest onboarding CI run passed tests, APK assembly, and artifact upload.
 - Supabase migration history is out of sync with the repository. Do not run `supabase db push` until the two unrecorded schema migrations are safely baselined/reconciled.
-- Paystack is the researched primary candidate. The five Edge Functions are currently ACTIVE in Supabase (initialize, verify, webhook, return, merchant onboarding), but deployed secrets, webhook delivery, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
+- Paystack is the researched primary candidate. The five Edge Functions are ACTIVE in Supabase (initialize v2, verify v3, webhook v2, return v1, merchant onboarding v4). Their secrets, webhook delivery, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
 - Latest GitHub Actions run #29 failed at Kotlin compilation in `PosHome.kt:299` because a nullable reference was captured in a callback. The source was corrected in commit `978b20f`; a new CI run is required before marking the build green.
 - The auth trigger remains attached to `auth.users`; its function ACL and search path are hardened and security lints are zero. A synthetic auth-user insert test was blocked by the execution safety layer, so trigger execution is not yet end-to-end verified.
 - Five unused-index performance notices are expected while all four tables are empty; do not remove indexes before usage data exists.
@@ -92,3 +92,5 @@
 - 2026-12-18: Added ignore rules for local `.env` files and Supabase Function secrets; verified the rules with `git check-ignore` in a clean temporary repository.
 
 - 2026-12-18: Added server-side Paystack checkout initialization, provider verification, signed webhook handling, browser return page, Android payment repository, checkout/verification states, and Android payment deep-link routing. Confirmed five Supabase Edge Functions are ACTIVE. Latest Android CI run #29 exposed one nullable-reference compile error; fixed in commit `978b20f`. Re-run CI before marking P0 acceptance complete. No real Paystack transaction or provider-secret validation has been performed.
+
+- 2026-12-18: Queried the live Supabase schema and found `transaction_events` has no `event_source` column. Removed that unsupported field from all three payment audit writers and redeployed initialize v2, verify v3, and webhook v2 successfully. Android CI run #32 passed JUnit tests and was assembling the debug APK at the latest check; final workflow completion is still pending.
