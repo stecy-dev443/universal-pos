@@ -14,7 +14,9 @@ import kotlinx.serialization.json.Json
 data class InitializePaymentRequest(
     @SerialName("item_description") val itemDescription: String,
     @SerialName("amount_minor") val amountMinor: Long,
-    @SerialName("customer_email") val customerEmail: String
+    @SerialName("customer_email") val customerEmail: String,
+    @SerialName("customer_name") val customerName: String,
+    @SerialName("transaction_location") val transactionLocation: String
 )
 
 @Serializable
@@ -67,11 +69,13 @@ class PaymentRepository(
     suspend fun initializePayment(
         itemDescription: String,
         amountMinor: Long,
-        customerEmail: String
+        customerEmail: String,
+        customerName: String,
+        transactionLocation: String
     ): InitializePaymentResponse {
         val response = client.functions(
             "initialize-pos-payment",
-            InitializePaymentRequest(itemDescription, amountMinor, customerEmail),
+            InitializePaymentRequest(itemDescription, amountMinor, customerEmail, customerName, transactionLocation),
             headers = jsonHeaders
         )
         return json.decodeFromString(response.bodyAsText())
