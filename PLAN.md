@@ -64,7 +64,8 @@
 - [x] Add Compose UI regression tests for invalid/valid sale entry, retryable verification failure, M-Pesa destination validation, and receipt gating/sharing. Android emulator run #110 has passed the build/unit-test job and is executing the Compose instrumentation suite; run #112 is queued/running the same emulator suite.
 - [ ] Complete real-device testing, broader accessibility coverage, cross-merchant RLS isolation, and provider/network failure tests.
 - [ ] Complete privacy, PCI-scope, provider, and Kenya regulatory/compliance review.
-- [ ] Produce signed release build, operational runbook, and support guidance.
+- [x] Write the operations runbook covering provider secrets, webhooks, merchant approval, payments/refunds, payout restrictions, security boundaries, and go-live gates.
+- [ ] Produce a signed release build and finalize support/incident guidance.
 - **Acceptance:** documented end-to-end test evidence, clean release build, no unresolved critical/high security issues, and explicit provider/compliance approval.
 
 ## Risks and blockers
@@ -109,6 +110,7 @@
 - 2026-12-18: Fixed two webhook/checkout races: checkout initialization now updates only `created` transactions so it cannot overwrite a fast webhook result; refund webhooks can update transactions even when delivered before charge-success, preventing later status downgrade. Deployed `initialize-pos-payment` v5 and `paystack-webhook` v9.
 - 2026-12-18: Mapped recognized Paystack channels to the database's supported `payment_method` values while retaining the raw provider channel. Redeployed `verify-pos-payment` v9 and `paystack-webhook` v10; Deno CI run #17 passed.
 - 2026-12-18: Added Compose instrumentation tests and an Android emulator CI job covering payment validation, KES minor-unit conversion, retryable verification failure, pending-receipt gating, authorized receipt sharing, and M-Pesa destination input. Android run #110 build/unit-test job passed; emulator test job is still running.
+- 2026-12-18: Added `docs/OPERATIONS_RUNBOOK.md` with environment setup, secrets, webhook configuration, merchant approval, payment/refund operations, payout restrictions, data-security boundaries, and go-live checklist.
 
 - 2026-12-18: Completed the RLS-scoped transaction-history repository, recent transaction UI, and shareable receipts for provider-authorized/settled payments. Added Paystack M-Pesa payout-recipient registration and saved-destination display; actual disbursements remain disabled pending business approval and transfer eligibility.
 - 2026-12-18: Aligned the Android amount validator with the server's KES 1.00 minimum and added regression coverage. Confirmed the existing `20261218072653_paystack_event_contract` migration already includes `paystack_checkout`; removed a duplicate migration file. Remote migration history still needs baseline reconciliation, so no `db push` was run.
