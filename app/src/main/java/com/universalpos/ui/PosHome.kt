@@ -336,7 +336,7 @@ private fun PaymentStatusCard(
                 ) {
                     CircularProgressIndicator(color = Green, strokeWidth = 2.dp)
                     Text(
-                        if (state is PaymentUiState.Verifying) "Confirming payment with Paystack..." else "Creating secure checkout...",
+                        if (state is PaymentUiState.Verifying) "Confirming payment with the provider..." else "Creating secure checkout...",
                         color = Ink,
                         fontSize = 13.sp
                     )
