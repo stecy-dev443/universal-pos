@@ -99,7 +99,6 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
 
   const updateFields: Record<string, unknown> = {
     status: nextStatus,
-    payment_method: String(payment.channel ?? "paystack_checkout"),
     card_brand: payment.authorization?.brand ?? null,
     card_last4: payment.authorization?.last4 ?? null,
     failure_code: failureCode,
