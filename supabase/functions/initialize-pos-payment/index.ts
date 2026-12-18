@@ -139,7 +139,6 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
       transaction_id: transaction.id,
       merchant_id: userId,
       event_type: "payment_initialization_failed",
-      event_source: "paystack",
       event_message: "Paystack hosted checkout could not be initialized.",
       metadata: {
         provider_message: String(providerPayload?.message ?? "Initialization failed").slice(0, 180),
@@ -165,7 +164,6 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
     transaction_id: transaction.id,
     merchant_id: userId,
     event_type: "payment_initialization_succeeded",
-    event_source: "paystack",
     event_message: "Paystack hosted checkout initialized.",
     metadata: {
       reference,
