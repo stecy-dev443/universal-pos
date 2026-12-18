@@ -121,7 +121,7 @@ private fun MerchantGate(
             appendLine("UNIVERSAL POS — PAYMENT RECEIPT")
             appendLine("Receipt: ${transaction.receiptReference}")
             appendLine("Item: ${transaction.itemDescription}")
-            appendLine("Amount: ${transaction.currency} ${java.text.NumberFormat.getNumberInstance(java.util.Locale(\"en\", \"KE\")).format(java.math.BigDecimal.valueOf(transaction.amountMinor, 2))}")
+            appendLine("Amount: ${transaction.currency} ${java.text.NumberFormat.getNumberInstance(java.util.Locale("en", "KE")).format(java.math.BigDecimal.valueOf(transaction.amountMinor, 2))}")
             appendLine("Status: ${transaction.status.uppercase(java.util.Locale.ROOT)}")
             appendLine("Payment method: ${transaction.paymentMethod.replace('_', ' ')}")
             appendLine("Date: ${transaction.createdAt}")
