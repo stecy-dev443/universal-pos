@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -51,7 +53,8 @@ fun PosHome() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Row(
@@ -150,7 +153,7 @@ fun PosHome() {
                 Text("No transactions yet", color = Muted, fontSize = 12.sp)
             }
 
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(4.dp))
             Text(
                 "SECURE BY DESIGN  ·  PAYMENT PROVIDER NOT CONNECTED",
                 modifier = Modifier.fillMaxWidth().background(PaleGreen, RoundedCornerShape(10.dp)).padding(12.dp),
