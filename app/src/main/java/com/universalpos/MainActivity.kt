@@ -19,7 +19,7 @@ private val Green = Color(0xFF176B5B)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        SupabaseClientProvider.client.handleDeeplinks(intent)
+        if (intent.data?.host == "auth-callback") SupabaseClientProvider.client.handleDeeplinks(intent)
         handlePaymentReturn(intent)
         setContent {
             MaterialTheme(
@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        SupabaseClientProvider.client.handleDeeplinks(intent)
+        if (intent.data?.host == "auth-callback") SupabaseClientProvider.client.handleDeeplinks(intent)
         handlePaymentReturn(intent)
     }
 
