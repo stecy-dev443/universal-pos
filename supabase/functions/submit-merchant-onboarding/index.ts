@@ -14,7 +14,9 @@ function json(body: Record<string, unknown>, status = 200): Response {
 }
 
 const authenticatedHandler = withSupabase({ auth: "user" }, async (_request, context) => {
-  const userId = context.userClaims?.id;
+  // Supabase access-token JWTs identify the authenticated user in the standard `sub` claim.
+  // `id` is not a standard JWT claim and is undefined for normal Supabase sessions.
+  const userId = context.userClaims?.sub;
   if (!userId) {
     return json({ error: "Authentication required." }, 401);
   }
