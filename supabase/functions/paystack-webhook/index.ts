@@ -157,7 +157,7 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
     .from("transaction_events")
     .select("id")
     .eq("transaction_id", transaction.id)
-    .eq("event_type", eventType)
+    .in("event_type", [eventType, "payment_verification_mismatch"])
     .eq("metadata->>provider_event_key", providerEventKey)
     .maybeSingle();
 
