@@ -1,0 +1,44 @@
+package com.universalpos.data
+
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PaymentTransaction(
+    val id: String,
+    @SerialName("item_description") val itemDescription: String,
+    @SerialName("amount_minor") val amountMinor: Long,
+    val currency: String,
+    val status: String,
+    @SerialName("payment_method") val paymentMethod: String,
+    @SerialName("receipt_reference") val receiptReference: String,
+    @SerialName("provider_transaction_ref") val providerReference: String? = null,
+    @SerialName("created_at") val createdAt: String
+)
+
+class TransactionRepository(
+    private val client: SupabaseClient = SupabaseClientProvider.client
+) {
+    suspend fun fetchRecentTransactions(merchantId: String, limit: Long = 30): List<PaymentTransaction> =
+        client.postgrest["payment_transactions"].select(
+            Columns.list(
+                "id",
+                "item_description",
+                "amount_minor",
+                "currency",
+                "status",
+                "payment_method",
+                "receipt_reference",
+                "provider_transaction_ref",
+                "created_at"
+            )
+        ) {
+            filter { eq("merchant_id", merchantId) }
+            order("created_at", Order.DESCENDING)
+            limit(limit)
+        }.decodeList<PaymentTransaction>()
+}
