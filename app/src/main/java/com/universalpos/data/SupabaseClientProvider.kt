@@ -17,6 +17,7 @@ object SupabaseClientProvider {
                 flowType = FlowType.PKCE
                 scheme = "universalpos"
                 host = "auth-callback"
+                defaultRedirectUrl = "universalpos://auth-callback"
                 alwaysAutoRefresh = true
                 autoLoadFromStorage = true
                 autoSaveToStorage = true
