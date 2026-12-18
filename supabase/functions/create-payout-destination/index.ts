@@ -14,7 +14,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
 }
 
 const authenticatedHandler = withSupabase({ auth: "user" }, async (request, context) => {
-  const userId = context.userClaims?.sub;
+  const userId = context.userClaims?.id;
   if (!userId) return json({ error: "Authentication required." }, 401);
 
   let body: Record<string, unknown>;
