@@ -126,7 +126,11 @@ private fun MerchantGate(
             appendLine("Payment method: ${transaction.paymentMethod.replace('_', ' ')}")
             appendLine("Date: ${transaction.createdAt}")
             appendLine("Reference: ${transaction.providerReference.orEmpty()}")
-            appendLine("Payment status reflects provider authorization; settlement may occur separately.")
+            if (transaction.status == "settled") {
+                appendLine("The provider reports that this payment has settled.")
+            } else {
+                appendLine("The provider has authorized this payment; settlement is tracked separately.")
+            }
         }
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
