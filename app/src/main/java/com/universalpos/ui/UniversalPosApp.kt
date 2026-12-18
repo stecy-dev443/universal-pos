@@ -383,7 +383,8 @@ private fun MerchantGate(
                 payoutError = payoutError,
                 payoutSuccess = payoutSuccess,
                 onRefreshPayoutDestinations = ::refreshPayoutDestinations,
-                onAddMpesaDestination = ::addMpesaDestination
+                onAddMpesaDestination = ::addMpesaDestination,
+                onOpenRecurringCheckout = { url -> inAppCardCheckoutUrl = url }
             )
             "suspended" -> MerchantStatusScreen(
                 title = "Merchant account suspended",
