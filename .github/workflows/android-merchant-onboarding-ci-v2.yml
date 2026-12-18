@@ -78,7 +78,7 @@ jobs:
 
       - name: Install Android SDK and emulator image
         run: |
-          sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platforms;android-35" "system-images;android-35;google_apis;x86_64"
+          sdkmanager "emulator" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "platforms;android-35" "system-images;android-35;google_apis;x86_64"
           ln -sfn "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
 
       - name: Set up Gradle
