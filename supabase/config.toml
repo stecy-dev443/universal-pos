@@ -2,3 +2,15 @@ project_id = "xpixrdmarckbnnxxjvba"
 
 [functions.submit-merchant-onboarding]
 verify_jwt = false
+
+[functions.initialize-pos-payment]
+verify_jwt = false
+
+[functions.verify-pos-payment]
+verify_jwt = false
+
+[functions.paystack-return]
+verify_jwt = false
+
+[functions.paystack-webhook]
+verify_jwt = false
