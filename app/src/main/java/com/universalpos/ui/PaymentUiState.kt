@@ -25,6 +25,7 @@ sealed interface PaymentUiState {
     ) : PaymentUiState
     data class Failed(
         val message: String,
-        val reference: String? = null
+        val reference: String? = null,
+        val canRetryVerification: Boolean = false
     ) : PaymentUiState
 }
