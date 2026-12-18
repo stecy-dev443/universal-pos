@@ -169,7 +169,7 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
           updated_at: new Date().toISOString(),
         })
         .eq("id", transaction.id)
-        .in("status", ["created", "requires_action", "processing"]);
+        .in("status", ["created", "requires_action", "processing", "failed", "cancelled"]);
 
       if (mismatchError) return json({ error: "Unable to record payment mismatch." }, 500);
 
