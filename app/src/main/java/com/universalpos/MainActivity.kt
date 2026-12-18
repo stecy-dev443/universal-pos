@@ -1,6 +1,9 @@
 package com.universalpos
 
 import android.os.Bundle
+import com.universalpos.domain.PaymentRequestValidator
+import com.universalpos.domain.ValidationError
+import com.universalpos.domain.ValidationResult
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -36,6 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
 
 private val Ink = Color(0xFF182A2A)
 private val Muted = Color(0xFF687777)
@@ -143,17 +149,23 @@ private fun PosHome() {
                     )
                     Button(
                         onClick = {
-                            notice = when {
-                                item.isBlank() -> "Enter the item purchased to continue."
-                                (amount.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) <= java.math.BigDecimal.ZERO -> "Enter a valid amount greater than zero."
-                                else -> "Setup preview only — payment processing is not connected yet. No payment has been requested or charged."
+                            notice = when (val validation = PaymentRequestValidator.validate(item, amount)) {
+                                is ValidationResult.Invalid -> when (validation.error) {
+                                    ValidationError.EMPTY_ITEM -> "Enter the item purchased to continue."
+                                    ValidationError.ITEM_TOO_LONG -> "Keep the item description to 120 characters or fewer."
+                                    ValidationError.INVALID_AMOUNT -> "Enter a valid amount greater than zero, with no more than two decimal places."
+                                }
+                                is ValidationResult.Valid -> {
+                                    val request = validation.request
+                                    "Review ready: ${request.itemDescription} · KES ${formatKes(request.amountMinor)}. Payment processing is not connected; nothing has been sent or charged."
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Green)
                     ) {
-                        Text("Continue to payment setup", fontWeight = FontWeight.Bold)
+                        Text("Review payment request", fontWeight = FontWeight.Bold)
                     }
                     if (notice != null) {
                         Text(notice!!, color = Muted, fontSize = 12.sp)
@@ -178,4 +190,13 @@ private fun PosHome() {
             )
         }
     }
+}
+
+
+private fun formatKes(amountMinor: Long): String {
+    val formatter = NumberFormat.getNumberInstance(Locale("en", "KE")).apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }
+    return formatter.format(BigDecimal.valueOf(amountMinor, 2))
 }
