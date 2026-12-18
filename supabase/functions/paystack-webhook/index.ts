@@ -265,7 +265,16 @@ const webhookHandler = withSupabase({ auth: "none" }, async (request, context) =
           updated_at: new Date().toISOString(),
         })
         .eq("id", transaction.id)
-        .in("status", ["authorized", "settled", "processing", "partially_refunded"]);
+        .in("status", [
+          "created",
+          "requires_action",
+          "processing",
+          "authorized",
+          "settled",
+          "failed",
+          "cancelled",
+          "partially_refunded",
+        ]);
 
       if (refundError) return json({ error: "Unable to update refund status." }, 500);
     }
