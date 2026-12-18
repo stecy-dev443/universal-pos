@@ -4,7 +4,7 @@ A Kenya-first Android point-of-sale platform. The first release focuses on merch
 
 ## Product principles
 
-- Keep the merchant flow simple: enter the item, amount, choose the payment method, and request payment.
+- Keep the merchant flow simple: enter the item, amount, and customer email; the approved provider's hosted checkout presents the payment methods enabled for the merchant.
 - Card credentials must be collected only by an acquirer-approved hosted component, SDK, or certified terminal. Universal POS must never receive or store PAN, CVV, PIN, track data, or raw card credentials.
 - A payment authorization is not the same as settlement or payout. Display those states separately.
 - Never show a successful payment unless confirmed by the payment provider's verified server-side response or webhook.
@@ -18,6 +18,9 @@ A Kenya-first Android point-of-sale platform. The first release focuses on merch
 - Merchant registration validates business/contact details and normalizes Kenyan mobile numbers to E.164.
 - Merchant profile access is gated by server-controlled status: `incomplete`, `pending_review`, `approved`, or `suspended`.
 - Merchants can update their own profile details. The deployed `submit-merchant-onboarding` Edge Function verifies the authenticated user and performs the one-way `incomplete` → `pending_review` transition using a server-only secret key.
+- Paystack hosted-checkout integration creates server-side payment records, verifies provider status, validates signed webhooks, and returns customers to the Android app for status confirmation. No provider secret is stored in the app.
+- Merchant transaction history is filtered by merchant identity and RLS; shareable text receipts are offered only for provider-authorized or settled transactions. Authorization, settlement, and payout status remain distinct.
+- Merchants can register a Kenya M-Pesa payout destination through the server-side Paystack recipient API. Only a masked number and provider recipient token are stored. This does not initiate a payout.
 - Android CI runs wrapper verification, JVM unit tests, debug APK assembly, and artifact upload.
 
 ## Initial architecture
@@ -29,7 +32,7 @@ A Kenya-first Android point-of-sale platform. The first release focuses on merch
 
 ## Database foundation
 
-The initial schema is in `supabase/migrations/20261217140000_initial_pos_schema.sql`.
+The initial schema is in `supabase/migrations/20261217140000_initial_pos_schema.sql`. A follow-up migration permits the `paystack_checkout` pre-authorization method. Reconcile the existing remote migration history before applying pending migrations.
 
 Tables:
 - `merchant_profiles`
@@ -65,11 +68,12 @@ On Windows, use `gradlew.bat`.
 
 ## Not yet enabled
 
-- Live card processing or card-present SoftPOS
-- Live M-Pesa / Airtel Money collections or payouts
+- Live payment acceptance (Paystack credentials, business KYB, and sandbox-to-production verification are not confirmed)
+- Live M-Pesa / Airtel Money collections or merchant disbursements
+- Automated payout initiation and reconciliation
 - Automatic settlement or merchant disbursements
 - Full KYC document collection and an admin approval console
 - Customer self-service purchase history
 - Production release
 
-These require provider approval, secure SDK integration, sandbox testing, compliance review, and end-to-end verification. The current debug APK is for development/device review only, not live payment acceptance.
+These require provider approval, secure SDK integration, sandbox testing, compliance review, and end-to-end verification. The current debug APK is for development/device review only, not live payment acceptance. The latest verified CI build includes the payment, transaction-history, receipt, and payout-destination UI; real merchant login, physical-device tests, and provider transactions are still outstanding.
