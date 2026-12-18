@@ -5,7 +5,6 @@ import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.filter.eq
 import io.github.jan.supabase.postgrest.result.decodeSingleOrNull
-import io.ktor.client.statement.bodyAsText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -52,7 +51,6 @@ class MerchantProfileRepository(
                 422 -> "Complete your business name, contact name and Kenyan mobile number."
                 else -> "We couldn't submit your profile. Please try again."
             }
-            response.bodyAsText()
             throw IllegalStateException(message)
         }
     }
