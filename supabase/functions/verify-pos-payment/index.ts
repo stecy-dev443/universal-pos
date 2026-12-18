@@ -97,6 +97,13 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
     failureMessage = "The provider reports a reversal. Manual reconciliation is required.";
   }
 
+function normalizePaymentMethod(channel: unknown): string {
+  const method = String(channel ?? "").toLowerCase();
+  return ["card", "mpesa", "airtel_money", "qr"].includes(method)
+    ? method
+    : "paystack_checkout";
+}
+
   const updateFields: Record<string, unknown> = {
     status: nextStatus,
     card_brand: payment.authorization?.brand ?? null,
