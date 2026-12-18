@@ -7,7 +7,8 @@ sealed interface PaymentUiState {
         val reference: String,
         val receiptReference: String,
         val itemDescription: String,
-        val amountMinor: Long
+        val amountMinor: Long,
+        val paymentMethod: String = "card"
     ) : PaymentUiState
     data class Verifying(val reference: String) : PaymentUiState
     data class Authorized(
