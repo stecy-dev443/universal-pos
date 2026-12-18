@@ -27,8 +27,9 @@ class PaymentRequestValidatorTest {
     fun trimsItemAndReturnsValidatedMinorUnits() {
         val result = PaymentRequestValidator.validate("  Coffee  ", "150.00")
         assertTrue(result is ValidationResult.Valid)
-        assertEquals("Coffee", (result as ValidationResult.Valid).request.itemDescription)
-        assertEquals(15000L, result.request.amountMinor)
+        val valid = result as ValidationResult.Valid
+        assertEquals("Coffee", valid.request.itemDescription)
+        assertEquals(15000L, valid.request.amountMinor)
     }
 
     @Test
