@@ -47,7 +47,7 @@ object PaymentRequestValidator {
                 .setScale(2, RoundingMode.UNNECESSARY)
                 .movePointRight(2)
                 .longValueExact()
-            minorUnits.takeIf { it > 0L }
+            minorUnits.takeIf { it >= 100L }
         } catch (_: ArithmeticException) {
             null
         } catch (_: NumberFormatException) {
