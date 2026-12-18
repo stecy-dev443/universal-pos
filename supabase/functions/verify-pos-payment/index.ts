@@ -143,7 +143,6 @@ const authenticatedHandler = withSupabase({ auth: "user" }, async (request, cont
       transaction_id: transaction.id,
       merchant_id: userId,
       event_type: eventType,
-      event_source: "paystack",
       event_message: "Payment status verified with Paystack.",
       metadata: {
         reference,
