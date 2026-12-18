@@ -9,39 +9,39 @@
 - Repository: `stecy-dev443/universal-pos`
 - Default branch: `main`
 - Existing Android project: Kotlin + Jetpack Compose scaffold.
-- Existing app screen: single merchant payment-request preview; the button explicitly says payment processing is not connected.
-- Existing Supabase migrations: merchant profiles, payout destinations, payment transactions, transaction events, RLS, and tightened client column privileges.
-- No `PLAN.md` existed before this file.
-- Android build/JUnit execution is still unverified. The dedicated Supabase project is live and has the expected schema, but no Edge Functions or payment provider integration are deployed. No KYC approval flow, receipt delivery, or production release has been established.
-- README explicitly says live collections/payouts and production onboarding are not enabled.
+- Existing app screen: merchant payment-request preview; payment processing is not connected.
+- Existing Supabase schema: merchant profiles, payout destinations, payment transactions, transaction events, RLS, and client column restrictions.
+- The app is not yet production-ready: Android build/JUnit execution, merchant authentication, payment provider integration, receipts, and production release remain unverified or incomplete.
 
 ## Prioritized tasks
 
 ### P0 — Make the project reproducibly buildable and testable
-- [x] Inspect the existing README, Android entry screen, manifest, Gradle configuration, and Supabase migrations; confirm no wrapper, CI workflow, or test sources were present.
-- [ ] Add a committed Gradle wrapper and verify the Android CI workflow builds and runs tests on the latest commit. (CI workflow added; first run failed during SDK setup before compilation. Updated the SDK setup action; latest commit has no reported run yet.)
+- [x] Inspect the README, Android entry screen, manifest, Gradle configuration, and Supabase migrations; confirm no wrapper, CI workflow, or test sources existed at baseline.
+- [ ] Add a committed Gradle wrapper and verify the Android CI workflow builds and runs tests on the latest commit. The workflow exists, but the first run failed in Android SDK setup before Gradle ran. The action was updated to setup-android v4; no run is reported for the latest push or PR #2.
 - [x] Add focused JVM unit tests for KES minor-unit parsing and payment-request validation.
 - **Acceptance:** clean CI build and tests pass from a fresh checkout; no secrets are committed.
 
 ### P1 — Complete the merchant app foundation
-- [x] Move the merchant screen into a dedicated UI file and keep domain validation in a separate domain module.
-- [ ] Add a repository/data-access layer when the Supabase environment is verified.
-- [x] Implement robust KES amount entry through the tested validator (minor-unit integer storage; reject zero, negatives, malformed values, excess decimals, and overflow).
-- [ ] Add clear payment-method selection only for methods supported by the selected provider.
-- [ ] Add loading, retry, offline, and error states; do not fabricate transaction success.
+- [x] Move the merchant screen into `ui/PosHome.kt` and keep domain validation in `domain/PaymentRequestValidator.kt`.
+- [ ] Add a repository/data-access layer after merchant authentication and backend access are ready.
+- [x] Implement robust KES amount entry using integer minor units; reject zero, negatives, malformed values, excess decimals, and overflow.
+- [ ] Add payment-method selection limited to the approved provider's enabled methods.
+- [ ] Add loading, retry, offline, and error states without ever fabricating transaction success.
 - **Acceptance:** merchant can create a valid payment request through the app's testable application flow; invalid input is blocked with clear feedback.
 
 ### P2 — Establish secure identity and backend integration
-- [x] Locate and verify the existing dedicated Supabase project (`Universal.pos`, `xpixrdmarckbnnxxjvba`, `ACTIVE_HEALTHY`) and inspect its four public tables and RLS policies.
-- [ ] Reconcile migration history before any `supabase db push`: the database records `20261217102951_auth_merchant_profile_trigger` and `20261218054051_harden_merchant_profile_trigger`, but the repository's `20261217140000_initial_pos_schema` and `20261217143000_harden_client_column_privileges` are not recorded in the database history. Do not push migrations until this drift is safely repaired.
+- [x] Locate and verify the existing Supabase project `Universal.pos` (`xpixrdmarckbnnxxjvba`, `ACTIVE_HEALTHY`); inspect its four public tables and RLS policies.
+- [x] Inspect RLS policies and client grants: merchants can read only their own records; payment lifecycle/provider fields and transaction-event writes are not client-writable.
+- [x] Harden `public.handle_new_merchant_profile()`: empty search path; revoke EXECUTE from PUBLIC, anon, and authenticated. The security advisor now reports zero security lints.
+- [ ] Reconcile migration history before any `supabase db push`. The remote history contains `20261217102951_auth_merchant_profile_trigger` and `20261218054051_harden_merchant_profile_trigger`, but the repository's `20261217140000_initial_pos_schema` and `20261217143000_harden_client_column_privileges` are not recorded remotely.
 - [ ] Implement merchant sign-in/session handling and profile onboarding.
-- [ ] Connect app data access using public client credentials only; keep service-role/provider secrets server-side.
-- [x] Inspect RLS policies and client grants: merchants can read only their own records; transaction status/provider fields and event inserts are not client-writable.
-- [ ] Run cross-merchant RLS isolation tests with two disposable test accounts before production.
+- [ ] Connect app data access using a publishable key only; keep Supabase secret and Paystack keys server-side.
+- [ ] Run cross-merchant RLS isolation tests with two disposable test accounts. The live auth-trigger invocation test also remains outstanding.
 - **Acceptance:** authenticated merchants can access only their own permitted records; security tests pass.
 
 ### P3 — Integrate an approved payment provider
-- [ ] Select a provider only after confirming Kenya availability, merchant onboarding requirements, sandbox access, supported payment methods, hosted card collection/SDK, webhooks, refunds, settlement reporting, and payout rails.
+- [x] Research Kenya provider fit. **Paystack is the primary integration candidate.** Official Kenya documentation supports hosted checkout and native app integrations; its Kenya Virtual Terminal supports cards, M-Pesa, Airtel Money, Apple Pay, and PesaLink without dedicated hardware. Kenya transfers support bank and M-Pesa recipients. Transfers require a registered business. The physical Paystack Terminal hardware offering is not currently listed for Kenya.
+- [ ] Verify the platform's Paystack business onboarding, KYB approval, transfer eligibility, and sandbox credentials. Confirm the merchant settlement model before enabling subaccounts or transfers.
 - [ ] Implement server-side payment creation, signed webhook verification, idempotency, status transitions, and reconciliation.
 - [ ] Keep authorization, settlement, refund, and payout statuses distinct.
 - **Acceptance:** sandbox end-to-end tests prove request → provider checkout → verified webhook → transaction state; duplicate/out-of-order webhooks are safe.
@@ -49,7 +49,7 @@
 ### P4 — Transactions, receipts, and payouts
 - [ ] Show transaction history and accurate status details.
 - [ ] Generate/share receipts from confirmed transaction data.
-- [ ] Add merchant payout destination setup and verification.
+- [ ] Add merchant payout destination setup and verification, limited to provider-supported payout rails.
 - [ ] Implement payouts only through an approved provider flow with reconciliation and audit events.
 - **Acceptance:** receipts and payout states match provider-confirmed records; merchants cannot mark transactions or payouts as paid.
 
@@ -61,15 +61,19 @@
 
 ## Risks and blockers
 
-- Paystack is the researched primary candidate, but the platform's merchant account, KYB approval, transfer eligibility, and sandbox credentials are not verified. Do not process live money until these are approved.
-- No Universal POS Supabase project is present in the connected Primary Supabase account's project list (only AURUM AI and PROJECT NEXUS are listed). Creating a new project requires the owner to choose an organization; no POS database has been created or modified.
-- Android SDK/build execution has not yet been verified in this session. The first Actions run failed before Gradle compilation because setup-android v3 attempted to install Google's retired `tools` SDK package. The workflow now uses setup-android v4. GitHub has not reported a run for the newer commit or PR #2; the container cannot resolve github.com and has no Gradle installation, so full Android build verification remains blocked.\n- The auth trigger function's live ACL and `search_path` have been hardened and the Supabase security advisor now reports zero security lints. The trigger remains attached to `auth.users`, but a synthetic auth-user insert test was blocked by the execution safety layer; trigger execution is therefore not yet end-to-end verified. The first Actions run failed before Gradle compilation because setup-android v3 attempted to install Google's retired `tools` SDK package. The workflow now uses setup-android v4. GitHub has not reported a run for the newer commit or PR #2; the container cannot resolve github.com and has no Gradle installation, so full Android build verification remains blocked.
-- Card-present SoftPOS requires specific acquirer/provider approval and certified SDK/hardware; it must not be implied by a generic card checkout screen.
+- Android SDK/build execution is not verified. The first GitHub Actions run failed before Gradle compilation because setup-android v3 attempted to install Google's retired `tools` SDK package. The workflow now uses setup-android v4, but GitHub has not reported a run for the newer commit or PR #2. The local container has no Gradle installation and cannot resolve github.com.
+- Supabase migration history is out of sync with the repository. Do not run `supabase db push` until the two unrecorded schema migrations are safely baselined/reconciled.
+- Paystack is the researched primary candidate, but the platform's merchant account, KYB approval, transfer eligibility, and sandbox credentials are not verified. No live-money flow may be enabled before approval.
+- The auth trigger remains attached to `auth.users`; its function ACL and search path are hardened and security lints are zero. A synthetic auth-user insert test was blocked by the execution safety layer, so trigger execution is not yet end-to-end verified.
+- Five unused-index performance notices are expected while all four tables are empty; do not remove indexes before usage data exists.
+- Card-present SoftPOS requires specific acquirer/provider approval and certified SDK/hardware. V1 must not imply NFC card-reader capability.
 
 ## Change log
 
-- 2026-12-18: Created this plan after inspecting the repository README, Android activity/build configuration, and both initial Supabase migrations. No implementation status is assumed without test evidence.
-- 2026-12-18: Located the existing `Universal.pos` Supabase project under the BinX account; confirmed it is healthy, has four RLS-enabled public tables, no Edge Functions, and no rows. Verified the merchant RLS policies and client column grants.
-- 2026-12-18: Hardened `public.handle_new_merchant_profile()` with an empty search path and revoked EXECUTE from PUBLIC, anon, and authenticated. Verified the auth trigger remains present, anon/authenticated cannot execute the function, and Supabase security advisors return zero lints. The function change is recorded in migration `20261218054051` and committed to GitHub.\n- 2026-12-18: Researched Paystack's Kenya product fit and selected it as the primary integration candidate, subject to platform KYB and credentials. Official docs: https://paystack.com/docs/v2/ke/payments/ ; https://paystack.com/docs/v2/ke/payments/in-person ; https://paystack.com/docs/v2/ke/disbursements/ .\n- 2026-12-18: Moved the merchant Compose screen into `ui/PosHome.kt`; `MainActivity` now only configures the app theme and hosts the screen.
-- 2026-12-18: Integrated the domain validator into the merchant payment-review screen. Valid input is formatted from integer minor units; invalid item/amount input is rejected. The UI explicitly states that no request is sent or charged because processing is not connected.
-- 2026-12-18: Added a pure Kotlin payment-request validator, JUnit cases, and an Android CI workflow. Standalone Kotlin smoke test passed 20 cases (4 valid amount inputs, 12 invalid amount inputs, 4 request validation cases). The first GitHub Actions run failed in Android SDK setup because the v3 action attempted to install the retired `tools` package before Gradle ran. Updated the workflow to setup-android v4 and opened PR #2 to exercise the corrected workflow. No run is reported for the latest push or PR; full Android build and JUnit execution remain unverified.
+- 2026-12-18: Created the plan after inspecting the repository README, Android app, Gradle configuration, and Supabase migrations.
+- 2026-12-18: Added the KES payment-request validator, five JUnit test cases, and Android CI workflow. Standalone Kotlin smoke test passed 20 checks (4 accepted amount inputs, 12 rejected amount inputs, 4 request-validation cases). The first Actions run failed in SDK setup; updated the workflow to setup-android v4 and opened PR #2, but no run has been reported for the latest commit/PR. Full Android build and JUnit execution remain unverified.
+- 2026-12-18: Integrated the validator into the merchant payment-review screen. Valid input is formatted from integer minor units; invalid input is rejected. The UI explicitly states that nothing is sent or charged because processing is not connected.
+- 2026-12-18: Moved the merchant Compose screen into `ui/PosHome.kt`; `MainActivity` now only configures the app theme and hosts the screen. Added vertical scrolling for compact screens.
+- 2026-12-18: Located the existing `Universal.pos` Supabase project under the BinX account. Confirmed it is healthy, has four RLS-enabled public tables, no Edge Functions, and no records. Verified merchant RLS policies and client column grants.
+- 2026-12-18: Hardened `public.handle_new_merchant_profile()` with an empty search path and revoked EXECUTE from PUBLIC, anon, and authenticated. Verified the auth trigger remains present, clients cannot execute the function, and Supabase security advisors return zero security lints. Added the matching migration file to GitHub.
+- 2026-12-18: Researched Paystack's Kenya fit and selected it as the primary integration candidate, subject to business KYB and sandbox credentials. Official docs: https://paystack.com/docs/v2/ke/payments/ ; https://paystack.com/docs/v2/ke/payments/in-person ; https://paystack.com/docs/v2/ke/disbursements/ .
