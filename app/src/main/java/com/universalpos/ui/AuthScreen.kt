@@ -1,6 +1,14 @@
 package com.universalpos.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+
 import com.universalpos.data.AuthRepository
+import com.universalpos.data.ApproximateLocationProvider
+import com.universalpos.data.LoginActivityRepository
 import com.universalpos.data.AuthResult
 import com.universalpos.domain.MerchantSignupError
 import com.universalpos.domain.MerchantSignupInput
@@ -10,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +29,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,7 +74,39 @@ fun AuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
+    var shareLoginLocation by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val loginActivityRepository = remember { LoginActivityRepository() }
+
+    fun completeSignIn(includeLocation: Boolean) {
+        scope.launch {
+            isLoading = true
+            when (val result = authRepository.signIn(email, password)) {
+                AuthResult.Authenticated -> {
+                    // Location recording is best-effort and must never block a valid sign-in.
+                    try {
+                        val location = if (includeLocation) {
+                            ApproximateLocationProvider.read(context)
+                        } else null
+                        loginActivityRepository.recordSuccessfulLogin(location, includeLocation)
+                    } catch (_: Exception) {
+                        // Authentication has succeeded; silently preserve access if audit logging is unavailable.
+                    }
+                }
+                AuthResult.EmailConfirmationRequired ->
+                    successMessage = "Check your email to confirm your account."
+                is AuthResult.Failed -> errorMessage = result.message
+            }
+            isLoading = false
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        completeSignIn(includeLocation = granted)
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = AuthCanvas) {
         Column(
@@ -156,6 +198,29 @@ fun AuthScreen(
                         Text("Use at least 12 characters. Live payments remain locked until your merchant profile is approved.", color = AuthMuted, fontSize = 11.sp)
                     }
 
+                    if (mode == AuthMode.SIGN_IN) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = shareLoginLocation,
+                                onCheckedChange = { shareLoginLocation = it },
+                                enabled = !isLoading
+                            )
+                            Text(
+                                "Include approximate location with this sign-in (optional)",
+                                color = AuthMuted,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Text(
+                            "Only a coarse device location is recorded when available. You can sign in without sharing it.",
+                            color = AuthMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+
                     if (errorMessage != null) {
                         Text(errorMessage!!, color = Color(0xFFB3261E), fontSize = 12.sp)
                     }
@@ -168,14 +233,14 @@ fun AuthScreen(
                             errorMessage = null
                             successMessage = null
                             if (mode == AuthMode.SIGN_IN) {
-                                scope.launch {
-                                    isLoading = true
-                                    when (val result = authRepository.signIn(email, password)) {
-                                        AuthResult.Authenticated -> Unit
-                                        AuthResult.EmailConfirmationRequired -> successMessage = "Check your email to confirm your account."
-                                        is AuthResult.Failed -> errorMessage = result.message
-                                    }
-                                    isLoading = false
+                                val permissionGranted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (shareLoginLocation && !permissionGranted) {
+                                    locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                } else {
+                                    completeSignIn(includeLocation = shareLoginLocation && permissionGranted)
                                 }
                             } else {
                                 when (val validation = MerchantSignupValidator.validate(
