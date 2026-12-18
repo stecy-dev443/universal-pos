@@ -5,6 +5,8 @@ import com.universalpos.data.MerchantProfile
 import com.universalpos.data.MerchantProfileRepository
 import com.universalpos.data.PaymentRepository
 import com.universalpos.data.PaymentTransaction
+import com.universalpos.data.PayoutDestination
+import com.universalpos.data.PayoutDestinationRepository
 import com.universalpos.data.TransactionRepository
 import com.universalpos.data.SupabaseClientProvider
 import android.content.ActivityNotFoundException
@@ -83,6 +85,12 @@ private fun MerchantGate(
     var transactions by remember(userId) { mutableStateOf<List<PaymentTransaction>>(emptyList()) }
     var transactionsLoading by remember(userId) { mutableStateOf(true) }
     var transactionsError by remember(userId) { mutableStateOf<String?>(null) }
+    var payoutDestinations by remember(userId) { mutableStateOf<List<PayoutDestination>>(emptyList()) }
+    var payoutDestinationsLoading by remember(userId) { mutableStateOf(true) }
+    var payoutSaving by remember(userId) { mutableStateOf(false) }
+    var payoutError by remember(userId) { mutableStateOf<String?>(null) }
+    var payoutSuccess by remember(userId) { mutableStateOf<String?>(null) }
+    val payoutRepository = remember(userId) { PayoutDestinationRepository(SupabaseClientProvider.client) }
     val paymentRepository = remember(userId) { PaymentRepository(SupabaseClientProvider.client) }
     val transactionRepository = remember(userId) { TransactionRepository(SupabaseClientProvider.client) }
     val scope = rememberCoroutineScope()
@@ -112,6 +120,42 @@ private fun MerchantGate(
                 transactionsError = "Check your connection and try again. Your payment records have not been changed."
             } finally {
                 transactionsLoading = false
+            }
+        }
+    }
+
+    fun refreshPayoutDestinations() {
+        scope.launch {
+            payoutDestinationsLoading = true
+            payoutError = null
+            try {
+                payoutDestinations = payoutRepository.fetchOwnDestinations(userId)
+            } catch (_: Exception) {
+                payoutError = "Unable to load payout destinations. Check your connection and retry."
+            } finally {
+                payoutDestinationsLoading = false
+            }
+        }
+    }
+
+    fun addMpesaDestination(accountName: String, phoneNumber: String) {
+        scope.launch {
+            payoutSaving = true
+            payoutError = null
+            payoutSuccess = null
+            try {
+                val result = payoutRepository.addMpesaDestination(accountName, phoneNumber)
+                payoutSuccess = if (result.alreadyExists) {
+                    "This M-Pesa destination is already saved."
+                } else {
+                    "M-Pesa destination registered with Paystack."
+                }
+                refreshPayoutDestinations()
+            } catch (error: Exception) {
+                payoutError = error.message?.takeIf { it.isNotBlank() }
+                    ?: "The payout destination could not be saved. Please try again."
+            } finally {
+                payoutSaving = false
             }
         }
     }
@@ -236,6 +280,7 @@ private fun MerchantGate(
 
     LaunchedEffect(userId) {
         refreshTransactions()
+        refreshPayoutDestinations()
     }
 
     LaunchedEffect(userId) {
@@ -299,7 +344,14 @@ private fun MerchantGate(
                 transactionsLoading = transactionsLoading,
                 transactionsError = transactionsError,
                 onRefreshTransactions = ::refreshTransactions,
-                onShareReceipt = ::shareReceipt
+                onShareReceipt = ::shareReceipt,
+                payoutDestinations = payoutDestinations,
+                payoutDestinationsLoading = payoutDestinationsLoading,
+                payoutSaving = payoutSaving,
+                payoutError = payoutError,
+                payoutSuccess = payoutSuccess,
+                onRefreshPayoutDestinations = ::refreshPayoutDestinations,
+                onAddMpesaDestination = ::addMpesaDestination
             )
             "suspended" -> MerchantStatusScreen(
                 title = "Merchant account suspended",
