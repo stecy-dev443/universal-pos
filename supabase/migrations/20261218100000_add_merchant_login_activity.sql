@@ -17,11 +17,15 @@ create table if not exists public.merchant_login_activity (
     check (longitude is null or longitude between -180 and 180),
   constraint merchant_login_location_pair
     check ((latitude is null) = (longitude is null)),
+  constraint merchant_login_accuracy_nonnegative
+    check (accuracy_meters is null or accuracy_meters >= 0),
   constraint merchant_login_consent_consistency
     check (
       (location_consent = false and latitude is null and longitude is null and location_source = 'not_shared')
       or
-      (location_consent = true and location_source in ('android_approximate', 'unavailable'))
+      (location_consent = true and location_source = 'android_approximate' and latitude is not null and longitude is not null)
+      or
+      (location_consent = true and location_source = 'unavailable' and latitude is null and longitude is null)
     )
 );
 
