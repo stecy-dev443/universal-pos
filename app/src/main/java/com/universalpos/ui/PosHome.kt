@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
@@ -81,6 +83,7 @@ fun PosHome(
     var transactionLocation by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf("card") }
     var notice by remember { mutableStateOf<String?>(null) }
+    var showRecurringBilling by remember { mutableStateOf(false) }
 
     val busy = paymentState is PaymentUiState.Initializing ||
         paymentState is PaymentUiState.Verifying ||
@@ -124,6 +127,10 @@ fun PosHome(
                         Text("Sign out", color = Green, fontSize = 11.sp)
                     }
                 }
+            }
+
+            Button(onClick = { showRecurringBilling = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                Text("Recurring billing · Customers & plans", fontWeight = FontWeight.Bold)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -309,6 +316,17 @@ fun PosHome(
                 color = Green,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
+            )
+        }
+    }
+    if (showRecurringBilling) {
+        Dialog(onDismissRequest = { showRecurringBilling = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            RecurringBillingScreen(
+                onClose = { showRecurringBilling = false },
+                onOpenCheckout = { url ->
+                    // Checkout is opened by the authenticated parent screen through its existing provider WebView.
+                    RecurringCheckoutEvents.open(url)
+                }
             )
         }
     }
