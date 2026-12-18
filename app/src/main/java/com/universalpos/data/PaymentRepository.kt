@@ -26,6 +26,23 @@ data class InitializePaymentResponse(
 )
 
 @Serializable
+data class InitializeMpesaPaymentRequest(
+    @SerialName("item_description") val itemDescription: String,
+    @SerialName("amount_minor") val amountMinor: Long,
+    @SerialName("customer_name") val customerName: String,
+    @SerialName("customer_phone") val customerPhone: String,
+    @SerialName("transaction_location") val transactionLocation: String
+)
+
+@Serializable
+data class InitializeMpesaPaymentResponse(
+    val reference: String,
+    @SerialName("transaction_id") val transactionId: String,
+    @SerialName("receipt_reference") val receiptReference: String,
+    @SerialName("customer_message") val customerMessage: String? = null
+)
+
+@Serializable
 data class VerifyPaymentRequest(val reference: String)
 
 @Serializable
@@ -60,9 +77,27 @@ class PaymentRepository(
         return json.decodeFromString(response.bodyAsText())
     }
 
-    suspend fun verifyPayment(reference: String): VerifyPaymentResponse {
+    suspend fun initializeMpesaPayment(
+        itemDescription: String,
+        amountMinor: Long,
+        customerName: String,
+        customerPhone: String,
+        transactionLocation: String
+    ): InitializeMpesaPaymentResponse {
         val response = client.functions(
-            "verify-pos-payment",
+            "initialize-mpesa-payment",
+            InitializeMpesaPaymentRequest(
+                itemDescription, amountMinor, customerName, customerPhone, transactionLocation
+            ),
+            headers = jsonHeaders
+        )
+        return json.decodeFromString(response.bodyAsText())
+    }
+
+    suspend fun verifyPayment(reference: String): VerifyPaymentResponse {
+        val functionName = if (reference.startsWith("MPESA-")) "verify-mpesa-payment" else "verify-pos-payment"
+        val response = client.functions(
+            functionName,
             VerifyPaymentRequest(reference),
             headers = jsonHeaders
         )
