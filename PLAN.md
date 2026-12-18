@@ -24,7 +24,8 @@
 - **Acceptance:** clean CI build and tests pass from a fresh checkout; no secrets are committed.
 
 ### P1 — Complete the merchant app foundation
-- [ ] Separate UI, domain validation, and data access from the single activity.
+- [x] Move the merchant screen into a dedicated UI file and keep domain validation in a separate domain module.
+- [ ] Add a repository/data-access layer when the Supabase environment is verified.
 - [x] Implement robust KES amount entry through the tested validator (minor-unit integer storage; reject zero, negatives, malformed values, excess decimals, and overflow).
 - [ ] Add clear payment-method selection only for methods supported by the selected provider.
 - [ ] Add loading, retry, offline, and error states; do not fabricate transaction success.
@@ -66,5 +67,6 @@
 ## Change log
 
 - 2026-12-18: Created this plan after inspecting the repository README, Android activity/build configuration, and both initial Supabase migrations. No implementation status is assumed without test evidence.
+- 2026-12-18: Moved the merchant Compose screen into `ui/PosHome.kt`; `MainActivity` now only configures the app theme and hosts the screen.
 - 2026-12-18: Integrated the domain validator into the merchant payment-review screen. Valid input is formatted from integer minor units; invalid item/amount input is rejected. The UI explicitly states that no request is sent or charged because processing is not connected.
 - 2026-12-18: Added a pure Kotlin payment-request validator, JUnit cases, and an Android CI workflow. Standalone Kotlin smoke test passed 20 cases (4 valid amount inputs, 12 invalid amount inputs, 4 request validation cases). The first GitHub Actions run failed in Android SDK setup because the v3 action attempted to install the retired `tools` package before Gradle ran. Updated the workflow to setup-android v4 and opened PR #2 to exercise the corrected workflow. No run is reported for the latest push or PR; full Android build and JUnit execution remain unverified.
