@@ -167,7 +167,7 @@ private fun MerchantGate(
             appendLine("Item: ${transaction.itemDescription}")
             appendLine("Amount: ${transaction.currency} ${java.text.NumberFormat.getNumberInstance(java.util.Locale("en", "KE")).format(java.math.BigDecimal.valueOf(transaction.amountMinor, 2))}")
             appendLine("Status: ${transaction.status.uppercase(java.util.Locale.ROOT)}")
-            appendLine("Payment method: ${transaction.paymentMethod.replace('_', ' ')}")
+            appendLine("Payment method: ${(transaction.providerChannel ?: transaction.paymentMethod).replace('_', ' ')}")
             appendLine("Date: ${transaction.createdAt}")
             appendLine("Reference: ${transaction.providerReference.orEmpty()}")
             if (transaction.status == "settled") {
