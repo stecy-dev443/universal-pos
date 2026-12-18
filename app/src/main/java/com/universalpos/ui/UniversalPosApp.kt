@@ -1,8 +1,13 @@
 package com.universalpos.ui
 
 import com.universalpos.data.AuthRepository
+import com.universalpos.data.MerchantProfile
 import com.universalpos.data.MerchantProfileRepository
+import com.universalpos.data.PaymentRepository
 import com.universalpos.data.SupabaseClientProvider
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
 
@@ -67,10 +73,13 @@ private fun MerchantGate(
     profileRepository: MerchantProfileRepository,
     onSignOut: () -> Unit
 ) {
-    var profile by remember(userId) { mutableStateOf<com.universalpos.data.MerchantProfile?>(null) }
+    var profile by remember(userId) { mutableStateOf<MerchantProfile?>(null) }
     var isLoading by remember(userId) { mutableStateOf(true) }
     var hasError by remember(userId) { mutableStateOf(false) }
+    var paymentState by remember(userId) { mutableStateOf<PaymentUiState>(PaymentUiState.Idle) }
+    val paymentRepository = remember(userId) { PaymentRepository(SupabaseClientProvider.client) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     fun refreshProfile() {
         scope.launch {
@@ -86,6 +95,94 @@ private fun MerchantGate(
         }
     }
 
+    fun checkPayment(reference: String) {
+        scope.launch {
+            paymentState = PaymentUiState.Verifying(reference)
+            try {
+                val result = paymentRepository.verifyPayment(reference)
+                paymentState = when (result.status) {
+                    "authorized", "settled" -> PaymentUiState.Authorized(
+                        reference = result.reference,
+                        receiptReference = result.receiptReference,
+                        itemDescription = result.itemDescription,
+                        amountMinor = result.amountMinor,
+                        paymentMethod = result.paymentMethod
+                    )
+                    "failed" -> PaymentUiState.Failed(
+                        message = "The payment was not completed by the provider.",
+                        reference = result.reference
+                    )
+                    "cancelled" -> PaymentUiState.Failed(
+                        message = "The customer cancelled checkout.",
+                        reference = result.reference
+                    )
+                    "refunded" -> PaymentUiState.Failed(
+                        message = "The provider reports that this payment was refunded.",
+                        reference = result.reference
+                    )
+                    else -> PaymentUiState.Pending(
+                        reference = result.reference,
+                        receiptReference = result.receiptReference,
+                        itemDescription = result.itemDescription,
+                        amountMinor = result.amountMinor
+                    )
+                }
+            } catch (_: Exception) {
+                paymentState = PaymentUiState.Failed(
+                    message = "We couldn't verify the payment. Check your connection and try again.",
+                    reference = reference,
+                    canRetryVerification = true
+                )
+            }
+        }
+    }
+
+    fun startPayment(itemDescription: String, amountMinor: Long, customerEmail: String) {
+        scope.launch {
+            paymentState = PaymentUiState.Initializing
+            var createdReference: String? = null
+            try {
+                val checkout = paymentRepository.initializePayment(
+                    itemDescription = itemDescription,
+                    amountMinor = amountMinor,
+                    customerEmail = customerEmail
+                )
+                createdReference = checkout.reference
+                paymentState = PaymentUiState.WaitingForCheckout(
+                    reference = checkout.reference,
+                    receiptReference = checkout.receiptReference,
+                    itemDescription = itemDescription,
+                    amountMinor = amountMinor
+                )
+                try {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(checkout.authorizationUrl))
+                    )
+                } catch (_: ActivityNotFoundException) {
+                    paymentState = PaymentUiState.Failed(
+                        message = "Checkout was created, but no browser is available to open it. Use the reference to check the payment status.",
+                        reference = createdReference,
+                        canRetryVerification = true
+                    )
+                }
+            } catch (error: Exception) {
+                val message = error.message.orEmpty().lowercase()
+                val friendlyMessage = when {
+                    "provider is not configured" in message || "503" in message ->
+                        "Paystack credentials are not configured. The administrator must add the provider keys before payments can be accepted."
+                    "merchant approval" in message || "403" in message ->
+                        "Your merchant profile must be approved before collecting payments."
+                    else -> "We couldn't start checkout. Check the payment configuration and try again."
+                }
+                paymentState = PaymentUiState.Failed(
+                    message = friendlyMessage,
+                    reference = createdReference,
+                    canRetryVerification = createdReference != null
+                )
+            }
+        }
+    }
+
     LaunchedEffect(userId) {
         try {
             profile = profileRepository.fetchOwnProfile(userId)
@@ -93,6 +190,12 @@ private fun MerchantGate(
             hasError = true
         } finally {
             isLoading = false
+        }
+    }
+
+    LaunchedEffect(userId) {
+        PaymentDeepLinkEvents.incomingReferences.collect { reference ->
+            checkPayment(reference)
         }
     }
 
@@ -131,7 +234,13 @@ private fun MerchantGate(
                 message = "Your merchant details have been submitted. Live payment tools unlock after approval.",
                 onSignOut = onSignOut
             )
-            "approved" -> PosHome(onSignOut = onSignOut)
+            "approved" -> PosHome(
+                onSignOut = onSignOut,
+                paymentState = paymentState,
+                onCollectPayment = ::startPayment,
+                onCheckPaymentStatus = ::checkPayment,
+                onDismissPaymentState = { paymentState = PaymentUiState.Idle }
+            )
             "suspended" -> MerchantStatusScreen(
                 title = "Merchant account suspended",
                 message = "Payment tools are unavailable. Contact support for assistance.",
