@@ -8,7 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import com.universalpos.data.SupabaseClientProvider
-import com.universalpos.ui.PosHome
+import com.universalpos.ui.UniversalPosApp
 import io.github.jan.supabase.auth.handleDeeplinks
 
 private val Ink = Color(0xFF182A2A)
@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
                     onSurface = Ink
                 )
             ) {
-                PosHome()
+                UniversalPosApp()
             }
         }
     }
